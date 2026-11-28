@@ -1,6 +1,6 @@
 ---
 title: How Close Are We to RSI?
-publishedAt: 2026-11-28
+publishedAt: 2026-11-26
 draft: false
 excerpt: Singularity-Bench tests whether AI agents can improve six stages of the
   AI development pipeline, from pre-training to inference and agent harnesses.
