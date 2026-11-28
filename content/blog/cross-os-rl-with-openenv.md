@@ -1,11 +1,10 @@
 ---
-title: "Cross-OS Reinforcement Learning with OpenEnv"
-slug: cross-os-rl-with-openenv
-publishedAt: 2026-11-28
-excerpt: Fleet Migration tests whether coding agents can repair a workflow spanning Linux, macOS, and Windows in a single reinforcement learning episode.
-tags: [RL, AI Agents, OpenEnv, Infrastructure]
+title: Cross-OS Reinforcement Learning with OpenEnv
+publishedAt: 2026-11-18
+draft: false
+excerpt: Fleet Migration tests whether coding agents can repair a workflow
+  spanning Linux, macOS, and Windows in a single reinforcement learning episode.
 ---
-
 ## TL;DR
 
 - **RL environments will move beyond Linux.** Real enterprise workflows span Windows, macOS, and Linux, creating opportunities for more realistic and challenging agent training environments.
@@ -22,6 +21,8 @@ A recent survey found that organizations reported an average device mix of 56% W
 >
 > — Ivan Burazin, CEO of Daytona
 
+![](/images/posts/1794239209-os-device-mix-dark.avif)
+
 What happens when an agent has to solve one problem across all three?
 
 Working with Hugging Face on OpenEnv, we built Fleet Migration, a reinforcement learning environment that tests exactly that. An agent must repair a breaking API change across three machines: a Linux server, a macOS laptop, and a Windows laptop. The task has a single reward evaluating whether the fleet is restored without losing production data.
@@ -34,11 +35,13 @@ Across 25 runs, DeepSeek Pro succeeded in 77% of its attempts, compared to 42% f
 
 Each episode provisions three independent Daytona sandboxes: one server and two laptops, each running a different operating system.
 
-- **`server` (Linux · Bash):** Runs `fleet_api.py`, the check-in API, which has just been upgraded to v2. It also holds the fleet's existing check-in history, which must survive the migration.
-- **`mac-laptop` (macOS · Bash 3.2):** Runs the outdated `checkin.sh` client, scheduled every five minutes as root through launchd.
-- **`windows-laptop` (Windows · PowerShell 5.1):** Runs the outdated `Checkin.ps1` client, scheduled every five minutes as SYSTEM through Windows Task Scheduler.
+- `**server` (Linux · Bash):** Runs `fleet_api.py`, the check-in API, which has just been upgraded to v2. It also holds the fleet's existing check-in history, which must survive the migration.
+- `**mac-laptop` (macOS · Bash 3.2):** Runs the outdated `checkin.sh` client, scheduled every five minutes as root through launchd.
+- `**windows-laptop` (Windows · PowerShell 5.1):** Runs the outdated `Checkin.ps1` client, scheduled every five minutes as SYSTEM through Windows Task Scheduler.
 
 The agent can investigate and modify all three machines using `exec`, `read_file`, and `write_file`. But only the laptops' scheduled jobs send check-ins to the server.
+
+![](/images/posts/1793644669-fleet-architecture.avif)
 
 ## One API Contract and Three Operating Systems
 
@@ -82,16 +85,22 @@ Both laptops must successfully check in with the Linux server using the newly ge
 
 The reward combines three checks: whether the server is healthy, whether the macOS laptop checked in, and whether the Windows laptop checked in. These are averaged into a score, with one additional constraint: if the server's existing check-in history is lost, the entire episode receives a reward of zero.
 
+![](/images/posts/1793645060-reward-logic.avif)
+
 This makes the reward reflect the outcome of the migration, not just whether the agent produced a plausible fix.
 
 ## Results
 
 We evaluated DeepSeek Pro and DeepSeek Flash on Fleet Migration, using OpenRouter to serve both models.
 
+![](/images/posts/1793645126-pass_rate.avif)
+
+
 | Model | Successful runs | Success rate |
-| --- | ---: | ---: |
+| -------------- | --------------- | ------------ |
 | DeepSeek Pro | 10 of 13 | 77% |
 | DeepSeek Flash | 5 of 12 | 42% |
+
 
 The most interesting finding wasn't the difference in pass rates. Across all 25 runs, neither model failed on the Linux server or macOS laptop. Every observed failure involved Windows.
 
@@ -110,10 +119,16 @@ These failures highlight two different challenges: understanding unfamiliar oper
 
 The difference also appeared in tool usage.
 
+![](/images/posts/1793645305-token_usage.avif)
+
+![](/images/posts/1793645327-tool_calls_by_action.avif)
+
+
 | Model | Approximate prompt tokens per run | `exec` calls per run |
-| --- | ---: | ---: |
+| -------------- | --------------------------------- | -------------------- |
 | DeepSeek Flash | 222,000 | 34 |
 | DeepSeek Pro | 53,000 | 10 |
+
 
 Flash wasn't performing proportionally more useful work. Much of its additional execution was spent retrying commands and correcting errors on Windows.
 
