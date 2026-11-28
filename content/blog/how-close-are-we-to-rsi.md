@@ -1,11 +1,10 @@
 ---
-title: "How Close Are We to RSI?"
-slug: how-close-are-we-to-rsi
+title: How Close Are We to RSI?
 publishedAt: 2026-11-28
-excerpt: Singularity-Bench tests whether AI agents can improve six stages of the AI development pipeline, from pre-training to inference and agent harnesses.
-tags: [AI Agents, Benchmarks, Infrastructure, RSI]
+draft: false
+excerpt: Singularity-Bench tests whether AI agents can improve six stages of the
+  AI development pipeline, from pre-training to inference and agent harnesses.
 ---
-
 ## TL;DR
 
 - **Can AI agents build the next generation of AI agents?** Singularity-Bench tests this question across six stages of AI development, from pre-training and reinforcement learning to inference, cluster orchestration, and agent harnesses.
@@ -31,7 +30,9 @@ The researchers gave each agent 12 hours, four NVIDIA GB300 GPUs, and a delibera
 
 The objective was straightforward: serve as many real coding-agent requests as possible while maintaining model accuracy. To measure this, researchers replayed recorded coding-agent sessions against each engine for 15 minutes, awarding revenue at fixed token prices for each completed request.
 
-The best agent, Opus 5.5 with Claude Code, generated \$11.52 per GPU-hour, compared with SGLang's \$8.18. That's 41% more revenue, completing 983 requests compared with SGLang's 705.
+The best agent, Opus 5.5 with Claude Code, generated 11.52 per GPU-hour, compared with SGLang's 8.18. That's 41% more revenue, completing 983 requests compared with SGLang's 705.
+
+![](/images/posts/1795562372-inference-revenue-dark.avif)
 
 The agent didn't achieve this by generating tokens faster. Its median generation speed was nearly identical to SGLang's: 124 versus 125 tokens per second. Instead, it optimized how requests were scheduled, reducing the 90th-percentile time to first token from 12 seconds to just 0.48 seconds.
 
@@ -47,14 +48,18 @@ Singularity-Bench divides this process into six phases, each representing a diff
 
 To evaluate these capabilities, researchers designed six independent tasks. Each came with a minimal starting codebase, a fixed time budget, dedicated NVIDIA GB300 GPUs, and no internet access. Agents were evaluated on hidden test data against established human-engineered systems.
 
+![](/images/posts/1795562412-l4-ring-green-scale-dark.avif)
+
+
 | Phase | Challenge | Baseline | Metric |
-| --- | --- | --- | --- |
+| ------------- | -------------------------- | ------------- | -------------------- |
 | Pre-training | Train model from scratch | OLMo 2 | Perplexity ↓ |
 | Mid-training | Optimize training data | PRISM | Accuracy ↑ |
 | Post-training | Train coding agent with RL | Miles | Tasks solved ↑ |
 | Inference | Build inference engine | SGLang | Revenue/GPU-hour ↑ |
 | Cluster | Serve 28 models on 16 GPUs | NVIDIA Dynamo | Latency + coverage ↑ |
 | Harness | Build coding-agent harness | Claude Code | Task score ↑ |
+
 
 ## How 11 Agents Compared
 
@@ -66,9 +71,11 @@ Only one agent exceeded the human baseline overall. Opus 5.5 with Claude Code ac
 
 The full results are available on the Singularity-Bench leaderboard.
 
+![](/images/posts/1795562442-singularity-index-dark.avif)
+
 The results also revealed how much the choice of agent harness matters. GLM-5.3's index increased from 0.228 with Codex to 0.657 with Claude Code. MiniMax M3 showed a similar improvement, from 0.223 to 0.607. But this wasn't universal: DeepSeek V4.1 Flash performed better with Codex, improving from 0.520 to 0.698.
 
-Cost introduced another interesting tradeoff. DeepSeek V4.1 Flash with Codex reached an index of 0.698 for just \$4.36 in API calls. GPT-6.1 Sol with Codex reached 0.969 for \$84.52, while Opus 5.5 with Claude Code achieved the highest score at an API cost of \$425.41. These figures exclude GPU compute costs.
+Cost introduced another interesting tradeoff. DeepSeek V4.1 Flash with Codex reached an index of 0.698 for just 4.36 in API calls. GPT-6.1 Sol with Codex reached 0.969 for 84.52, while Opus 5.5 with Claude Code achieved the highest score at an API cost of 425.41. These figures exclude GPU compute costs.
 
 More reasoning didn't always translate into proportional improvements either. On the inference challenge, Opus 5.5 at medium reasoning effort achieved 96% of its maximum-effort revenue while using just 65% of the API budget.
 
@@ -96,6 +103,8 @@ Singularity-Bench raises an additional challenge. When agents write and execute 
 To investigate this, the researchers conducted nearly 100 red-teaming experiments using Harbor, an open-source framework for running agent evaluations. Each experiment required a complete Docker environment, GPU resources, and an independent evaluation run.
 
 To run these experiments efficiently, the researchers used Daytona's support for custom Dockerfiles, shared volumes, on-demand compute, and fast sandbox startup, allowing them to execute many experiments in parallel.
+
+![](/images/posts/1795622728-s2-four-strengths-dark.avif)
 
 The researchers identified 22 successful attack strategies under Harbor's standard evaluation configuration and another six under a configuration that included an LLM judge reviewing artifacts.
 
