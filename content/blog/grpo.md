@@ -129,7 +129,7 @@ This is also why it is common to filter data before training with GRPO. Question
 
 _The useful prompts are the ones where the model sometimes succeeds and sometimes fails._
 
-This is also why GRPO fits naturally with reinforcement learning from verifiable rewards, or RLVR. In domains like math and code, we can cheaply score many outputs. Does the final number match? Do the tests pass? Can the code run correctly in a [sandbox](https://daytona.io)?
+This is also why GRPO fits naturally with reinforcement learning from verifiable rewards, or RLVR. In domains like math and code, we can cheaply score many outputs. Does the final number match? Do the tests pass? Can the code run correctly in a sandbox?
 
 These signals are imperfect, but they are fast, scalable, and do not require humans to rank every answer.
 

@@ -4,9 +4,12 @@
     <h1>{{ .Title }}</h1>
     {{ partial "post-date.html" . }}
   </header>
-  {{ with .Params.externalUrl }}
-  <p><a href="{{ . }}">Read the original on Daytona</a></p>
-  {{ end }}
-  <div class="prose">{{ .Content }}</div>
+  <div class="prose">
+    {{ with .Content }}
+      {{ . }}
+    {{ else }}
+      {{ with .Params.excerpt }}<p>{{ . }}</p>{{ end }}
+    {{ end }}
+  </div>
 </article>
 {{ end }}
