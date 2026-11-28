@@ -1,11 +1,10 @@
 ---
-title: "Go-Explore with Sandbox Snapshots"
-slug: go-explore-with-sandbox-snapshots
+title: Go-Explore with Sandbox Snapshots
 publishedAt: 2026-11-28
-excerpt: Full sandbox snapshots preserved agent progress reliably, but helped most when that progress lived outside Git.
-tags: [AI Agents, RL, Snapshots, Infrastructure]
+draft: false
+excerpt: Full sandbox snapshots preserved agent progress reliably, but helped
+  most when that progress lived outside Git.
 ---
-
 ## TL;DR
 
 - Full sandbox snapshots are excellent at preserving agent progress, but resuming long-horizon coding tasks from restored checkpoints does not always outperform retrying from scratch.
@@ -18,6 +17,8 @@ Coding agents often make substantial progress before they fail. An agent might i
 A normal retry throws away that execution state and starts again from the original environment. We wanted to understand whether preserving intermediate machine states could make retries more efficient.
 
 We tested this using a Go-Explore-inspired search strategy. During an agent rollout, we periodically captured full Daytona sandbox snapshots. If the original trajectory failed, another agent could restore one of those snapshots and continue from that machine state with a fresh model context.
+
+![](/images/posts/1789598762-fig2-search-pipeline.avif)
 
 Our initial hypothesis was that this would outperform repeatedly starting from scratch under the same inference budget. On the Terminal-Bench tasks we tested, however, independent retry solved 17 of 25 task-seed pairs, while snapshot branching solved 6 of 25.
 
@@ -41,7 +42,9 @@ In practice, a root trajectory produces intermediate snapshots that can later be
 
 This approach builds on the core idea behind Go-Explore, which showed that remembering promising states, returning to them, and exploring again can work well on difficult reinforcement learning problems. In simple terms, the system needs to reliably return to a state it has seen before and continue from there. Daytona gives us that ability for coding agents by restoring a saved sandbox and letting a new trajectory branch from it.
 
-The challenge is that a coding-agent state can be much larger than a typical reinforcement learning state. It may include source files, Git metadata, installed dependencies, databases, services, caches, and generated artifacts. This gave us several ways to checkpoint agent progress, from lightweight source-level state to a full sandbox snapshot. Our hypothesis was that preserving more of the environment would give later agents a better starting point, especially once useful progress extended beyond the repository.
+The challenge is that a coding-agent state can be much larger than a typical reinforcement learning state. It may include source files, Git metadata, installed dependencies, databases, services, caches, and generated artifacts. This gave us several ways to checkpoint agent progress, from lightweight source-level state to a full sandbox snapshot. Our hypothesis was that preserving more of the environment would give later agents a better starting point, especially once useful progress extended history.
+
+![](/images/posts/1789598257-fig1-what-is-preserved.avif)
 
 We also verified that full sandbox restoration worked reliably. Across 24 intermediate environments, all 24 restored successfully, including details such as an unresolved Git merge and its corresponding Git index state.
 
@@ -61,14 +64,18 @@ Independent retry solved 17 of 25 cases, or 68 percent.
 
 Snapshot branching solved 6 of 25, or 24 percent.
 
+![](/images/posts/1789598947-fig3-headline-solve-rates.avif)
+
+
 | Task | Independent retry | Snapshot branching |
-| --- | ---: | ---: |
+| ------------------------ | ----------------- | ------------------ |
 | git-multibranch | 5/5 | 1/5 |
 | extract-elf | 4/5 | 3/5 |
 | custom-memory-heap-crash | 3/5 | 1/5 |
 | code-from-image | 3/5 | 1/5 |
 | large-scale-text-editing | 2/5 | 0/5 |
 | **Total** | **17/25 (68%)** | **6/25 (24%)** |
+
 
 Snapshot recovery was not completely ineffective. We observed several cases where the root trajectory failed and a child restored from that trajectory later completed the task. In a follow-up experiment, snapshot branches recovered 67 percent of failed roots on extract-elf.
 
@@ -98,9 +105,13 @@ To isolate the effect of what state was preserved, we fixed the same intermediat
 
 Across five seeds, the clean restart solved 0 of 5 attempts, the Git-diff condition solved 0 of 5, and the full snapshot solved 4 of 5. The sample is small, but the failure mode is concrete. The Git-diff condition restored the same source changes while losing the database state required to finish the task.
 
+![](/images/posts/1789598916-fig4-warehouse-arms.avif)
+
 Successful snapshot continuations finished using approximately 21,000 to 41,000 tokens.
 
 When a snapshot preserves the right state, the next agent can spend tokens solving the remaining problem instead of reconstructing work that was already done.
+
+![](/images/posts/1789598978-fig5-warehouse-tokens.avif)
 
 This gives snapshots a more specific role than simply making retries faster. They provide a checkpoint representation for agent progress that exists outside the repository.
 
@@ -111,6 +122,8 @@ As agents move from editing files to operating databases, services, package mana
 ## What Makes Snapshot Branching Difficult
 
 The experiments exposed several recurring costs of branching from intermediate environments. The main ones were deciding which state to restore, dividing inference across branches, inheriting mistakes from the parent trajectory, and reconstructing the context behind the restored machine.
+
+![](/images/posts/1789598845-fig6-failure-modes.avif)
 
 One of the clearest problems was that snapshots preserve mistakes just as well as they preserve progress. If the parent agent makes a wrong assumption and builds a substantial implementation around it, a child restored from that state may continue refining the same approach instead of reconsidering it.
 
