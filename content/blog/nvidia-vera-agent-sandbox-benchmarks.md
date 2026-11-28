@@ -1,11 +1,10 @@
 ---
-title: "Benchmarking NVIDIA Vera for Dense Agent Workloads"
-slug: nvidia-vera-agent-sandbox-benchmarks
-publishedAt: 2026-11-28
-excerpt: At NVIDIA HQ, we benchmarked how quickly Vera and AMD EPYC Zen 5 could start agent sandboxes and how much work they could sustain under load.
-tags: [CPU, Infrastructure, AI Agents, Benchmarks]
+title: Benchmarking NVIDIA Vera for Dense Agent Workloads
+publishedAt: 2026-10-07
+draft: false
+excerpt: At NVIDIA HQ, we benchmarked how quickly Vera and AMD EPYC Zen 5 could
+  start agent sandboxes and how much work they could sustain under load.
 ---
-
 Agents need computers to do useful work. Those computers need filesystems, dependencies, shells, and tests to support these agents, which can mean hundreds or thousands of isolated environments at scale.
 
 That creates a new kind of infrastructure problem.
@@ -20,6 +19,8 @@ Vera reached a peak throughput of 13.3 completed agent jobs per second and broug
 
 Coding agents proved that getting work done requires a shell, a filesystem, and a development environment. As agents evolve into more capable personal assistants and general-purpose tools, that foundational toolkit needs to expand with them.
 
+![](/images/posts/from-intelligence-to-action.avif)
+
 Each agent needs an environment with its own files, tools, and dependencies. If every environment required a dedicated physical machine, supporting agent workloads at that scale would mean buying and managing a machine for every task. That would be wasteful and difficult to scale, so we need to fit hundreds or thousands of isolated environments onto the machines we already have.
 
 That led us to the first thing we wanted to measure with Vera.
@@ -28,11 +29,15 @@ That led us to the first thing we wanted to measure with Vera.
 
 We started with 1,000 sandboxes. Each one booted the same agent image and ran the same commands. We measured the time it took to provision all the sandboxes and get each one ready to accept work.
 
+
 | CPU | Time to ready 1,000 sandboxes |
-| --- | ---: |
+| -------------- | ----------------------------- |
 | NVIDIA Vera | 10.8 s |
 | AMD EPYC 9575F | 32.3 s |
 | AMD EPYC 9755 | 88.4 s |
+
+
+![](/images/posts/vera-chart-2.avif)
 
 We doubled the fleet to 2,000 sandboxes to see how Vera handled an even larger burst.
 
@@ -69,17 +74,23 @@ Next, we moved from measuring startup to testing sustained throughput under load
 
 As we increased the load, the three CPUs began to separate in how much work they could sustain.
 
+![](/images/posts/1791567631-agent-throughput-vs-concurrency-n-45-through-2000-2-1.avif)
+
 - EPYC 9575F leveled off around 8 agent jobs per second.
 - EPYC 9755 leveled off around 11 agent jobs per second.
 - NVIDIA Vera reached 13.3 agent jobs per second and stayed close to 13 through 2,000 sandboxes.
 
+
 | CPU | Agent jobs per second at 2,000 concurrent sandboxes |
-| --- | ---: |
+| -------------- | --------------------------------------------------- |
 | NVIDIA Vera | 12.7 |
 | AMD EPYC 9755 | 10.9 |
 | AMD EPYC 9575F | 8.1 |
 
+
 Vera sustained high throughput even as sandbox concurrency exceeded the socket’s capacity. Once the socket is full, total throughput stays close to 13 completed agent jobs per second all the way out to 2,000 sandboxes. The machine keeps producing agent work at nearly the same rate.
+
+![](/images/posts/1791485823-packed-throughput.avif)
 
 That is the part that matters for dense agent workloads. You can keep adding isolated environments without total useful work falling apart.
 
@@ -90,6 +101,8 @@ Throughput per machine tells us how much hardware we need to do the same amount 
 Take an illustrative workload that needs to sustain 1,000 completed agent jobs per second.
 
 Under that model, Vera needs about 15% fewer machines than the 9755 and about 38% fewer than the 9575F.
+
+![](/images/posts/1791485802-machines-needed.avif)
 
 That difference shows up beyond the CPU itself. Fewer machines means fewer servers to provision, less rack space, fewer network connections, less power and cooling, and fewer servers for Daytona to operate.
 
