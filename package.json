@@ -20,9 +20,9 @@
     "@neondatabase/serverless": "^1.1.0",
     "@vercel/analytics": "^2.0.1",
     "gray-matter": "^4.0.3",
-    "katex": "^0.16.47",
+    "katex": "^0.19.1",
     "lucide-react": "^0.574.0",
-    "next": "16.1.6",
+    "next": "16.4.6",
     "node-html-markdown": "^2.0.0",
     "react": "19.2.3",
     "react-dom": "19.2.3",
@@ -36,13 +36,19 @@
     "uisfx": "^0.4.0",
     "unified": "^11.0.5"
   },
+  "overrides": {
+    "@opentelemetry/instrumentation-http": "^0.222.0",
+    "@opentelemetry/propagator-jaeger": "^2.9.0",
+    "@opentelemetry/sdk-node": "^0.222.0",
+    "katex": "^0.19.1"
+  },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.1.6",
+    "eslint-config-next": "16.4.6",
     "prettier": "^3.8.3",
     "tailwindcss": "^4",
     "typescript": "^5",

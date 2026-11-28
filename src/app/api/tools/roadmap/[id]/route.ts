@@ -1,5 +1,5 @@
 import { deleteConcept, isConceptStatus, updateConcept } from "@/lib/roadmap";
-import { verifyToolsPassword } from "@/lib/tools-auth";
+import { isToolsAuthenticated, verifyToolsPassword } from "@/lib/tools-auth";
 
 export const runtime = "nodejs";
 
@@ -71,9 +71,7 @@ export async function DELETE(
     return Response.json({ error: "Invalid concept id." }, { status: 400 });
   }
 
-  const password = new URL(request.url).searchParams.get("password");
-
-  if (!verifyToolsPassword(password)) {
+  if (!isToolsAuthenticated(request, request.headers.get("x-tools-password"))) {
     return Response.json({ error: "Invalid tools password." }, { status: 401 });
   }
 

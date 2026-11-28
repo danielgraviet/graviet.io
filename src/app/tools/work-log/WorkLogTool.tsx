@@ -109,7 +109,6 @@ export default function WorkLogTool() {
     const tag = options?.tag ?? activeTag;
     const nextPage = options?.page ?? page;
     const params = new URLSearchParams({
-      password: pwd,
       today: localToday(),
       page: String(nextPage),
     });
@@ -117,7 +116,9 @@ export default function WorkLogTool() {
     if (tag.trim()) params.set("tag", tag.trim());
 
     try {
-      const response = await fetch(`/api/tools/work-log?${params.toString()}`);
+      const response = await fetch(`/api/tools/work-log?${params.toString()}`, {
+        headers: { "x-tools-password": pwd },
+      });
       const payload = await response.json();
 
       if (!response.ok) {
@@ -302,12 +303,14 @@ export default function WorkLogTool() {
 
     try {
       const params = new URLSearchParams({
-        password,
         today: localToday(),
       });
       const response = await fetch(
         `/api/tools/work-log/${entry.id}?${params.toString()}`,
-        { method: "DELETE" },
+        {
+          method: "DELETE",
+          headers: { "x-tools-password": password },
+        },
       );
       const data = await response.json();
 

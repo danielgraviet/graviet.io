@@ -8,9 +8,7 @@ import { verifyToolsAuthCookie, verifyToolsPassword } from "@/lib/tools-auth";
 export const runtime = "nodejs";
 
 export async function GET(request: Request) {
-  const password =
-    request.headers.get("x-tools-password") ??
-    new URL(request.url).searchParams.get("password");
+  const password = request.headers.get("x-tools-password");
 
   if (
     !verifyToolsPassword(password) &&

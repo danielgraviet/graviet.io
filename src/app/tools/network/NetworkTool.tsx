@@ -24,7 +24,9 @@ export default function NetworkTool() {
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch(`/api/tools/network?password=${encodeURIComponent(password)}`);
+      const response = await fetch("/api/tools/network", {
+        headers: { "x-tools-password": password },
+      });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || "Could not unlock the graph.");
       setGraph(payload.graph);
@@ -35,7 +37,9 @@ export default function NetworkTool() {
   }
 
   async function refresh() {
-    const response = await fetch(`/api/tools/network?password=${encodeURIComponent(password)}`);
+    const response = await fetch("/api/tools/network", {
+      headers: { "x-tools-password": password },
+    });
     const payload = await response.json();
     if (response.ok) setGraph(payload.graph);
     else setError(payload.error || "Could not refresh the graph.");
@@ -44,7 +48,9 @@ export default function NetworkTool() {
   async function selectTarget(id: number) {
     setTargetId(id);
     setPathResolved(false);
-    const response = await fetch(`/api/tools/network/path?password=${encodeURIComponent(password)}&targetId=${id}`);
+    const response = await fetch(`/api/tools/network/path?targetId=${id}`, {
+      headers: { "x-tools-password": password },
+    });
     const payload = await response.json();
     if (response.ok) {
       setPath(payload.path);

@@ -1,12 +1,10 @@
 import { createConcept, listConcepts } from "@/lib/roadmap";
-import { verifyToolsPassword } from "@/lib/tools-auth";
+import { isToolsAuthenticated } from "@/lib/tools-auth";
 
 export const runtime = "nodejs";
 
 export async function GET(request: Request) {
-  const password = new URL(request.url).searchParams.get("password");
-
-  if (!verifyToolsPassword(password)) {
+  if (!isToolsAuthenticated(request, request.headers.get("x-tools-password"))) {
     return Response.json({ error: "Invalid tools password." }, { status: 401 });
   }
 
@@ -33,7 +31,7 @@ export async function POST(request: Request) {
     resources?: unknown;
   };
 
-  if (!verifyToolsPassword(password)) {
+  if (!isToolsAuthenticated(request, password)) {
     return Response.json({ error: "Invalid tools password." }, { status: 401 });
   }
 

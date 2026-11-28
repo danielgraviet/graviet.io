@@ -18,7 +18,8 @@ export function readPassword(
   body?: Record<string, unknown>,
 ): string | null {
   if (typeof body?.password === "string") return body.password;
-  return new URL(request.url).searchParams.get("password");
+  const headerPassword = request.headers.get("x-tools-password");
+  return typeof headerPassword === "string" ? headerPassword : null;
 }
 
 export function requirePassword(

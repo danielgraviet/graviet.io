@@ -105,7 +105,13 @@ function originBase(): string {
 
 async function htmlFallbackMarkdown(pathname: string): Promise<string | null> {
   try {
-    const url = new URL(pathname, originBase());
+    const base = new URL(originBase());
+    const url = new URL(pathname, base);
+
+    // Same-origin guard: protocol-relative paths like //evil.com would
+    // otherwise make the server fetch attacker-controlled URLs (SSRF).
+    if (url.origin !== base.origin) return null;
+
     const response = await fetch(url, {
       headers: {
         Accept: "text/html",
@@ -151,6 +157,18 @@ export async function buildPageMarkdown(
     pathname.length > 1 && pathname.endsWith("/")
       ? pathname.slice(0, -1)
       : pathname || "/";
+
+  // Reject anything that is not a plain site path: protocol-relative
+  // paths (//host), backslashes (treated as / by the URL parser), and
+  // scheme-bearing values must never reach the fallback fetcher.
+  if (
+    !normalized.startsWith("/") ||
+    normalized.startsWith("//") ||
+    normalized.includes("\\") ||
+    /^\/[a-zA-Z][a-zA-Z0-9+.-]*:/.test(normalized)
+  ) {
+    return null;
+  }
 
   if (
     normalized.startsWith("/api/") ||

@@ -79,7 +79,10 @@ export default async function BlogPostPage({
         <time className="text-sm text-text-secondary">
           {formatPostDate(post.publishedAt)}
         </time>
-        <h1 className="mt-2 text-3xl leading-tight md:text-4xl">
+        <h1
+          className="mt-2 text-3xl leading-tight md:text-4xl"
+          style={{ viewTransitionName: `post-title-${post.slug}` }}
+        >
           {post.title}
         </h1>
       </header>

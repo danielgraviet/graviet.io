@@ -19,9 +19,9 @@ export default function LearnUnlock({
     setError(null);
 
     try {
-      const response = await fetch(
-        `/api/tools/learn/subjects?password=${encodeURIComponent(password)}`,
-      );
+      const response = await fetch("/api/tools/learn/subjects", {
+        headers: { "x-tools-password": password },
+      });
       const payload = await response.json();
       if (!response.ok) {
         setError(payload.error || "Invalid password.");

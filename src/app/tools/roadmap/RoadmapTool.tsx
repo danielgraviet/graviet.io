@@ -67,9 +67,9 @@ export default function RoadmapTool() {
     setAuthError(null);
 
     try {
-      const response = await fetch(
-        `/api/tools/roadmap?password=${encodeURIComponent(pwd)}`,
-      );
+      const response = await fetch("/api/tools/roadmap", {
+        headers: { "x-tools-password": pwd },
+      });
       const payload = await response.json();
 
       if (!response.ok) {
@@ -154,8 +154,9 @@ export default function RoadmapTool() {
 
     setConcepts((prev) => (prev ? prev.filter((c) => c.id !== concept.id) : prev));
 
-    await fetch(`/api/tools/roadmap/${concept.id}?password=${encodeURIComponent(password)}`, {
+    await fetch(`/api/tools/roadmap/${concept.id}`, {
       method: "DELETE",
+      headers: { "x-tools-password": password },
     });
   }
 

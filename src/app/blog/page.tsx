@@ -1,10 +1,10 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { Metadata } from "next";
 import Image from "next/image";
-import Link from "next/link";
 import { getAllPosts } from "@/lib/posts";
 import type { Post } from "@/lib/types";
 import { formatPostDate } from "@/lib/dates";
+import BlogPostLink from "@/components/BlogPostLink";
 import styles from "./blog.module.css";
 
 export const revalidate = 3600;
@@ -41,7 +41,9 @@ export default async function BlogPage() {
               post={leadPost}
               className="mt-4 text-2xl leading-tight transition-opacity hover:opacity-70 md:text-[1.7rem]"
             >
-              <h2>{leadPost.title}</h2>
+              <h2 style={{ viewTransitionName: `post-title-${leadPost.slug}` }}>
+                {leadPost.title}
+              </h2>
             </PostLink>
             {leadPost.excerpt && (
               <p className="mt-4 leading-relaxed text-text-secondary">
@@ -106,7 +108,10 @@ export default async function BlogPage() {
                     <time className="font-sans text-xs text-text-secondary">
                       {formatPostDate(post.publishedAt)}
                     </time>
-                    <h3 className="mt-3 text-xl leading-snug transition-opacity group-hover:opacity-70">
+                    <h3
+                      className="mt-3 text-xl leading-snug transition-opacity group-hover:opacity-70"
+                      style={{ viewTransitionName: `post-title-${post.slug}` }}
+                    >
                       {post.title}
                     </h3>
                     {post.excerpt && (
@@ -145,9 +150,9 @@ function PostLink({
   }
 
   return (
-    <Link href={`/blog/${post.slug}`} className={className} aria-label={ariaLabel}>
+    <BlogPostLink href={`/blog/${post.slug}`} className={className} ariaLabel={ariaLabel}>
       {children}
-    </Link>
+    </BlogPostLink>
   );
 }
 

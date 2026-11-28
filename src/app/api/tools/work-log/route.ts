@@ -17,7 +17,7 @@ function todayUtc(): string {
 
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
-  const password = params.get("password");
+  const password = request.headers.get("x-tools-password");
 
   if (!isToolsAuthenticated(request, password)) {
     return Response.json({ error: "Invalid tools password." }, { status: 401 });

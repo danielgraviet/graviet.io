@@ -109,7 +109,7 @@ export async function DELETE(
   }
 
   const url = new URL(request.url);
-  const password = url.searchParams.get("password");
+  const password = request.headers.get("x-tools-password");
   const todayParam = url.searchParams.get("today");
 
   if (!isToolsAuthenticated(request, password)) {

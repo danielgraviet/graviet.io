@@ -1,10 +1,10 @@
 import { createPerson, createRelationship, getNetworkGraph } from "@/lib/network";
-import { verifyToolsPassword } from "@/lib/tools-auth";
+import { isToolsAuthenticated } from "@/lib/tools-auth";
 
 export const runtime = "nodejs";
 
 function auth(request: Request, password?: unknown) {
-  return verifyToolsPassword(password) || verifyToolsPassword(new URL(request.url).searchParams.get("password"));
+  return isToolsAuthenticated(request, password);
 }
 
 export async function GET(request: Request) {
