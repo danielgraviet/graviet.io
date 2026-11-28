@@ -1,0 +1,33 @@
+media:
+  input: static/images/posts
+  output: /images/posts
+
+settings:
+  merge: true
+
+content:
+  - name: posts
+    label: Blog posts
+    type: collection
+    path: content/blog
+    exclude: [_index.md]
+    format: yaml-frontmatter
+    filename:
+      template: "{primary}.md"
+      field: false
+    operations:
+      rename: false
+      delete: false
+    view:
+      primary: title
+      fields: [title, publishedAt, draft]
+      sort: [publishedAt]
+      default:
+        sort: publishedAt
+        order: desc
+    fields:
+      - { name: title, label: Title, type: string, required: true }
+      - { name: publishedAt, label: Publication date, type: date, required: true, options: { format: yyyy-MM-dd } }
+      - { name: draft, label: Draft, type: boolean, default: true }
+      - { name: excerpt, label: Short description, type: text }
+      - { name: body, label: Post, type: rich-text, options: { format: markdown } }

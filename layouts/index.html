@@ -1,0 +1,15 @@
+{{ define "main" }}
+<h1>{{ .Title }}</h1>
+<div class="prose">{{ .Content }}</div>
+<figure class="intro-photos">
+  <img src="{{ "images/boat.jpg" | relURL }}" alt="Out on the water" width="1280" height="853">
+  <img src="{{ "images/friends.jpg" | relURL }}" alt="With friends" width="1280" height="853" loading="lazy">
+</figure>
+{{ with site.GetPage "/blog" }}
+<section aria-labelledby="recent-posts">
+  <h2 id="recent-posts">Recent posts</h2>
+  {{ partial "post-list.html" (first 3 .RegularPages.ByDate.Reverse) }}
+  <a href="{{ .RelPermalink }}">All posts</a>
+</section>
+{{ end }}
+{{ end }}
