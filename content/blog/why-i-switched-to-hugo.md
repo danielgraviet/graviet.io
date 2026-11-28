@@ -1,7 +1,7 @@
 ---
 title: Why I Switched to Hugo
 publishedAt: 2026-11-28
-draft: true
+draft: false
 ---
 1 reason. Marc G. Bellemare uses Hugo. [https://marcgbellemare.info/en/](https://marcgbellemare.info/en/)
 

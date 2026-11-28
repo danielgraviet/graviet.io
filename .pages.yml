@@ -28,6 +28,6 @@ content:
     fields:
       - { name: title, label: Title, type: string, required: true }
       - { name: publishedAt, label: Publication date, type: date, required: true, options: { format: yyyy-MM-dd } }
-      - { name: draft, label: Draft, type: boolean, default: true }
+      - { name: draft, label: Draft, type: boolean, default: false }
       - { name: excerpt, label: Short description, type: text }
       - { name: body, label: Post, type: rich-text, options: { format: markdown } }
