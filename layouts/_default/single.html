@@ -1,0 +1,12 @@
+{{ define "main" }}
+<article>
+  <header>
+    <h1>{{ .Title }}</h1>
+    {{ partial "post-date.html" . }}
+  </header>
+  {{ with .Params.externalUrl }}
+  <p><a href="{{ . }}">Read the original on Daytona</a></p>
+  {{ end }}
+  <div class="prose">{{ .Content }}</div>
+</article>
+{{ end }}

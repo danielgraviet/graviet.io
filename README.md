@@ -1,214 +1,24 @@
-# graviet.io
+# graviet.io Hugo preview
 
-Personal portfolio and blog site.
+This builds the intro, a chronological blog, article pages, and RSS. It uses the existing `content/posts` and `public/blog` as sources. Run Hugo from the checkout so those mounts are available. The existing deployment still uses the Next.js site.
 
-## Tech Stack
+## Run locally
 
-- **Framework**: [Next.js 16](https://nextjs.org) (App Router)
-- **Language**: TypeScript
-- **Styling**: Tailwind CSS v4
-- **CMS**: [Sanity v5](https://www.sanity.io) with embedded Studio at `/studio`
-- **Icons**: Lucide React
+Use Hugo 0.154.5 and Go 1.25 or later. Go is only needed for the tests.
 
-## Project Structure
-
-``` 
-content/
-├── ideas/             # Essay ideas, outlines, and partial drafts
-└── posts/             # File-based markdown blog posts
-src/
-├── app/
-│   ├── about/
-│   ├── blog/
-│   │   └── [slug]/    # Individual blog post pages
-│   ├── contact/
-│   ├── projects/
-│   ├── layout.tsx
-│   └── page.tsx
-├── components/
-│   ├── Navbar.tsx
-│   ├── Footer.tsx
-│   ├── BlogCard.tsx
-│   ├── ProjectCard.tsx
-│   ├── MarkdownRenderer.tsx
-│   └── ...
-├── lib/
-│   ├── posts.ts       # Markdown post loader
-│   └── types.ts
-└── sanity/            # Sanity schemas and client config
+```sh
+hugo server --source site
+go -C site test -count=1 ./...
 ```
 
-## Getting Started
+To preview local drafts, add `--buildDrafts` to the server command.
 
-```bash
-bun install
-bun dev
-```
+## Cutover and browser publishing
 
-Open [http://localhost:3000](http://localhost:3000) to view the site, or [http://localhost:3000/studio](http://localhost:3000/studio) for the Sanity Studio.
+Configure a Hugo preview deployment from the repository root with the pinned Hugo version. The build command is `hugo --source site --minify --panicOnWarning` and the output directory is `site/public`. Verify the legacy blog URLs on the host, including requests without a trailing slash, and confirm retired tool and demo paths return 404. Promote the preview once the content and publishing flow are verified.
 
-## Scripts
+To test publishing, copy `site/pages-cms.yml` to `.pages.yml` at the repository root on the Hugo preview branch and connect that branch in the hosted Pages CMS app. Enable the editor on the production branch after the Hugo cutover. The legacy Next.js site does not recognize Hugo's draft flag.
 
-| Command       | Description              |
-|---------------|--------------------------|
-| `bun dev`     | Start development server |
-| `bun build`   | Build for production     |
-| `bun start`   | Start production server  |
-| `bun lint`    | Run ESLint               |
+In Pages CMS, open **Blog posts** and create a post. New posts start with **Draft** enabled. Save to continue editing from another device. To publish, set the publication date, turn off **Draft**, and save. The Git-connected host rebuilds the site. Avoid sharing sensitive draft content in a public repository because drafts are stored in Git.
 
-## Household Budget setup
-
-The private household budget at `/tools/budget` uses Neon and Plaid Transactions. Copy the Plaid variables from `.env.local.example`, generate `BUDGET_TOKEN_ENCRYPTION_KEY` with `openssl rand -base64 32`, and configure the same HTTPS `PLAID_REDIRECT_URI` in the Plaid Dashboard before connecting Wells Fargo. Wells Fargo requires a Plaid Production OAuth integration; Sandbox works for development with Plaid test institutions.
-
-## Work-log auto-tagging
-
-The private work log suggests tags through Groq using only tags that already exist in the work-log vocabulary. Add `GROQ_API_KEY` to the local and Vercel environments. `GROQ_TAGGING_MODEL` defaults to `openai/gpt-oss-20b`. If Groq is not configured or temporarily unavailable, suggestions automatically fall back to local keyword matching.
-
-## Daily Work Log automation
-
-The production automation runs on Vercel; you do not need to keep a terminal or your Mac running. `vercel.json` schedules `/api/work-log/cron` once each day. That function searches GitHub, formats the prior day's activity with OpenRouter, and sends a draft to Telegram. The cron also registers `/api/work-log/telegram` as the bot webhook, so plain-text edits and approval taps are handled as soon as Telegram sends them.
-
-Add these variables to Vercel for Production (and Preview only if you want automation on preview deployments):
-
-| Variable | Purpose |
-| --- | --- |
-| `DATABASE_URL` | Neon Postgres connection string |
-| `OPENROUTER_API_KEY` | Formats the work-log draft |
-| `OPENROUTER_MODEL` | Defaults to `~deepseek/deepseek-v4-flash-latest` |
-| `WORK_LOG_TELEGRAM_BOT_TOKEN` | Telegram bot token |
-| `WORK_LOG_TELEGRAM_CHAT_ID` | Your private Telegram chat ID |
-| `WORK_LOG_TELEGRAM_USER_ID` | Your Telegram user ID; rejects other senders |
-| `WORK_LOG_TELEGRAM_WEBHOOK_SECRET` | Random secret used to verify Telegram webhook requests |
-| `WORK_LOG_GITHUB_TOKEN` | GitHub token with read access to the repositories to include |
-| `WORK_LOG_GITHUB_AUTHOR` | GitHub username to search; defaults to `danielgraviet` |
-| `WORK_LOG_TIME_ZONE` | Defaults to `America/Denver` |
-| `WORK_LOG_AUTOMATION_HOUR` | Local earliest run hour; defaults to `18` |
-| `CRON_SECRET` | Random secret Vercel sends to protect the cron route |
-
-Set `WORK_LOG_GITHUB_ENABLED=false` only to disable GitHub collection. `WORK_LOG_REPO_ROOTS` is local-only: Vercel cannot read your Mac's folders or unpushed commits, so production uses pushed GitHub history. Give the GitHub token read-only access to the repositories you want included.
-
-The cron schedule is `01:00 UTC`, which falls after 18:00 in Denver across daylight-saving changes. Vercel Hobby supports one cron run per day; the Telegram webhook provides immediate message and button handling between daily runs. Vercel Cron runs only on Production deployments. After the first scheduled run, confirm the job in Vercel under **Settings → Cron Jobs** and check its function logs if it fails.
-
-The local `npm run dev` poller remains available for development. Do not run local polling against the bot after the production webhook has been registered; Telegram does not allow polling and a webhook for the same bot at the same time.
-
-## Essay Idea Pipeline
-
-Use `content/ideas/` to track essay titles you have not started, partially started, or are actively drafting. The goal is to keep idea capture lightweight while making it easy for a coding agent to turn an idea file into a publishable post later.
-
-The workflow is:
-
-1. Create one markdown file per essay idea in `content/ideas/`.
-2. Use frontmatter to track the idea title, slug, status, dates, tags, and a short summary.
-3. Use the body for rough notes, outline bullets, fragments, quotes, or partial draft text.
-4. Update the `status` field as the idea matures:
-   - `idea`
-   - `outline`
-   - `drafting`
-   - `ready`
-   - `published`
-5. When a piece is ready to become a blog post, have the agent promote it into `content/posts/`, preserve your content, improve markdown formatting, and generate complete publish metadata.
-
-The default shape for an idea file is:
-
-```md
----
-title: Why Verification Is the Real Bottleneck for Long-Horizon AI
-slug: verification-bottleneck-long-horizon-ai
-status: idea
-createdAt: 2026-05-12
-updatedAt: 2026-05-12
-tags: [AI, RL, Verification]
-summary: Notes toward an essay on why progress stalls when substeps are hard to verify.
----
-
-## Thesis
-
-The real bottleneck is not horizon length by itself. It is horizon length without cheap verification.
-
-## Notes
-
-- RLVR works in math and code because truth is mechanically checkable
-- Long-horizon autonomy fails when evaluation is expensive
-- This may explain uneven progress across domains
-```
-
-Agents should treat idea files as working material rather than published posts. They should not overwrite your ideas with polished prose unless asked. Their job is to help you preserve, structure, extend, and eventually promote those drafts into `content/posts/`.
-
-## Adding Blog Posts From Raw Markdown
-
-This repo already supports file-based markdown posts. Any `.md` file placed in `content/posts/` is automatically picked up by [`src/lib/posts.ts`](/Users/danielgraviet/Desktop/projects/graviet.io/src/lib/posts.ts), shown on [`/blog`](/Users/danielgraviet/Desktop/projects/graviet.io/src/app/blog/page.tsx), and rendered at `/blog/[slug]` via [`src/app/blog/[slug]/page.tsx`](/Users/danielgraviet/Desktop/projects/graviet.io/src/app/blog/[slug]/page.tsx).
-
-For a coding agent, the workflow should be:
-
-1. Take the raw markdown source and create a new file in `content/posts/` named after the intended slug, for example `my-new-post.md`.
-2. Normalize the markdown so it reads cleanly on the site:
-   - Add a single H1-equivalent title in frontmatter, not again in the body.
-   - Use `##` and `###` headings for sections.
-   - Convert loose notes into standard markdown paragraphs and bullet lists.
-   - Clean up spacing, code fences, and links.
-   - Remove unsupported or messy constructs unless the renderer is explicitly extended to support them.
-3. Always add YAML frontmatter at the top of the file. Do not leave metadata blank or omit it. The agent should generate relevant metadata from the essay itself using this exact shape:
-
-```md
----
-title: My New Post
-slug: my-new-post
-excerpt: A short 1-2 sentence summary for the blog index and metadata.
-publishedAt: 2026-05-12
-tags: [AI, Writing]
----
-```
-
-4. Generate these fields intentionally because the current loader and blog UI expect them:
-   - `title`: required; create a clear, publication-ready title that reflects the actual argument of the post
-   - `slug`: required in practice; use a lowercase, hyphenated URL slug that matches the filename
-   - `excerpt`: required in practice; write a concise 1-2 sentence summary that will appear on the blog card and in metadata
-   - `publishedAt`: required; set the publish date in `YYYY-MM-DD` form
-   - `tags`: required in practice; add a short array of relevant tags based on the post topic
-5. When generating metadata, the agent should:
-   - infer a strong title from the essay rather than copying a weak placeholder
-   - choose a slug that is stable, descriptive, and URL-safe
-   - write an excerpt that summarizes the actual thesis or topic of the piece
-   - set `publishedAt` to the intended publish date
-   - choose tags that are specific to the subject matter, not generic filler
-6. Preserve body content as plain markdown. The site converts markdown to HTML with `remark` and renders it through [`src/components/MarkdownRenderer.tsx`](/Users/danielgraviet/Desktop/projects/graviet.io/src/components/MarkdownRenderer.tsx).
-7. Do not add any manual route registration for normal posts. In the current architecture, discovery is automatic from the files in `content/posts/`.
-8. Before finishing, confirm the post has both:
-   - well-structured markdown body formatting
-   - complete frontmatter with `title`, `slug`, `excerpt`, `publishedAt`, and `tags`
-9. Verify the result:
-   - Run `bun lint`
-   - Run `bun dev`
-   - Check the post appears on `/blog`
-   - Check the post page loads at `/blog/<slug>`
-   - Confirm the title, excerpt, date, tags, and section formatting render correctly
-
-### Example
-
-Use [`content/posts/hello-world.md`](/Users/danielgraviet/Desktop/projects/graviet.io/content/posts/hello-world.md) as the canonical example for structure and tone of frontmatter.
-
-## Blog Image Style Guide
-
-Use a consistent editorial illustration style for generated blog images:
-
-- Minimal, slightly cartoonish, almost anime-inspired technical illustration.
-- Soft warm-white backgrounds, clean composition, subtle grain, and gentle shadows.
-- Subjects should feel concrete and explanatory, not abstract filler: whiteboards, GPUs, restaurants, answer cards, model blocks, tests, sandboxes, or other objects that directly visualize the paragraph.
-- Prefer semi-realistic objects with simplified shapes: realistic enough to be recognizable, stylized enough to feel approachable.
-- Use restrained colors: warm cream, charcoal, muted blue, soft green, amber, and small red accents for failure/error.
-- Avoid readable text, fake labels, brand logos, watermarks, dense UI, or cluttered diagrams.
-- Use 16:9 wide images for inline blog illustrations.
-- Add useful alt text and a short italic caption immediately under each image.
-- Store article assets in `public/blog/<slug>/` and reference them from markdown as `/blog/<slug>/<filename>.png`.
-
-Current reference images for this theme live in [`public/blog/grpo/`](/Users/danielgraviet/Desktop/projects/graviet.io/public/blog/grpo/). Match that family when adding future blog illustrations.
-
-### Notes For Agents
-
-- The filename should generally match the slug: `my-new-post.md` -> `slug: my-new-post`.
-- Even though the loader can fall back to the filename, agents should still always set `slug` explicitly.
-- Agents should always provide `title`, `slug`, `excerpt`, `publishedAt`, and `tags` for every post they add or format.
-- Posts are sorted by `publishedAt` descending.
-- Only `.md` files are loaded right now; `.mdx` is not part of this pipeline.
-- If raw content needs custom embeds or richer rendering, update the markdown pipeline in `src/lib/posts.ts` and the renderer before relying on that syntax.
-- Idea files belong in `content/ideas/`; published posts belong in `content/posts/`.
+Confirm setup by saving a test draft on one device, opening it on another, and publishing from the editor to a preview deployment.

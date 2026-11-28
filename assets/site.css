@@ -1,0 +1,92 @@
+:root {
+  color-scheme: light dark;
+  --background: #faf9f6;
+  --text: #242420;
+  --muted: #575952;
+  --link: #255d48;
+  --line: #d8d8cf;
+  --surface: #eeeee8;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #1a1c19;
+    --text: #eeede6;
+    --muted: #bbbbb0;
+    --link: #a5d9bf;
+    --line: #444940;
+    --surface: #262a25;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  max-width: 47rem;
+  margin: 0 auto;
+  padding: 0 clamp(1rem, 4vw, 2rem);
+  background: var(--background);
+  color: var(--text);
+  font: 1rem/1.55 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+
+a { color: var(--link); text-underline-offset: .17em; }
+a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+
+.skip-link {
+  position: absolute;
+  inset: 0 auto auto 1rem;
+  background: var(--background);
+  padding: .5rem;
+  transform: translateY(-110%);
+}
+.skip-link:focus { transform: translateY(0); }
+
+.site-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.2rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.site-header > a { font-weight: 650; }
+.site-footer { margin: 3rem 0 2rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+
+main { margin-top: clamp(2rem, 7vw, 4rem); }
+h1, h2, h3 { line-height: 1.18; }
+h1 { font: 600 clamp(2.25rem, 7vw, 3.5rem)/1.06 Georgia, serif; margin: 0 0 .65em; }
+h2, h3 { margin-top: 1.8em; }
+time { color: var(--muted); font-size: .9rem; }
+
+.prose {
+  font: clamp(1.125rem, 2.7vw, 1.25rem)/1.7 Georgia, serif;
+}
+.prose > :first-child { margin-top: .8em; }
+.prose img, .intro-photos img { max-width: 100%; height: auto; display: block; }
+
+.intro-photos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: start;
+  gap: .75rem;
+  margin: 2rem 0;
+}
+
+.post-list { list-style: none; padding: 0; }
+.post-list li { border-top: 1px solid var(--line); padding: 1rem 0; }
+.post-list a { font-weight: 650; }
+.post-list time { display: block; }
+.post-list p { margin: .45rem 0 0; color: var(--muted); }
+
+.prose pre, .prose table, math[display="block"] {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.prose pre { background: var(--surface); padding: 1rem; }
+.prose code { font: .88em ui-monospace, monospace; }
+.prose :not(pre) > code { background: var(--surface); }
+.prose td, .prose th { border-bottom: 1px solid var(--line); padding: .35rem .6rem; text-align: start; }
+.prose blockquote { border-inline-start: 3px solid var(--line); margin-inline: 0; padding-inline-start: 1rem; }

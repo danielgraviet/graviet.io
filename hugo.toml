@@ -1,0 +1,23 @@
+baseURL = 'https://graviet.io/'
+languageCode = 'en-us'
+title = 'Daniel Graviet'
+disableKinds = ['taxonomy', 'term']
+enableRobotsTXT = true
+
+[outputs]
+home = ['HTML']
+section = ['HTML', 'RSS']
+
+[permalinks.page]
+blog = '/blog/:slugorcontentbasename/'
+
+[frontmatter]
+date = ['publishedAt', 'date']
+publishDate = ['publishedAt', 'date']
+
+[markup.goldmark.extensions.passthrough]
+enable = true
+
+[markup.goldmark.extensions.passthrough.delimiters]
+block = [['$$', '$$']]
+inline = [['$', '$']]
