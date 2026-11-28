@@ -1,6 +1,6 @@
 ---
 title: Go-Explore with Sandbox Snapshots
-publishedAt: 2026-11-28
+publishedAt: 2026-09-18
 draft: false
 excerpt: Full sandbox snapshots preserved agent progress reliably, but helped
   most when that progress lived outside Git.
