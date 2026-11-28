@@ -14,7 +14,7 @@ content:
     format: yaml-frontmatter
     filename:
       template: "{primary}.md"
-      field: create
+      field: false
     operations:
       rename: false
       delete: false
