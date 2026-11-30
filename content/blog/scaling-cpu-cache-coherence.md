@@ -1,7 +1,7 @@
 ---
 title: Scaling CPU Cache Coherence
 publishedAt: 2026-11-30
-draft: true
+draft: false
 excerpt: >-
   Just some notes to help me remember how CPUs maintain cache coherence at
   scale, why broadcast-based snooping becomes inefficient, and how
