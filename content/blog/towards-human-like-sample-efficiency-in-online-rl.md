@@ -117,13 +117,13 @@ I think of it like a simple Beta prior in Bayesian statistics. You start at $\\t
 
 ## The Case for Temporally Abstract World Models
 
-Alright, I am about to go a little Yann LeCun on you.
+Incoming Yann LeCun world model take.
 
 If primitive-step gradient updates, representation instability, and plasticity loss are the bottlenecks holding online RL back, then the answer is not just to keep bolting stabilizers onto model-free algorithms. We need to change *what* the agent is actually learning and *how* it makes decisions. Instead of relying on brute-force trial and error to slowly bend a single set of weights toward a reward, we need agents that continually learn **temporally abstract world models** and plan over **reusable skills**.
 
 ### Learning How the World Works
 
-It starts with the world model. Standard model-free RL throws away almost all of the information in an experience. It only cares about the scalar reward signal. A world model flips that script by learning the actual dynamics of the environment: *if I do X in this situation, what happens next?*
+It starts with the world model. Standard model-free RL throws away almost all of the information in an experience. It only cares about the scalar reward signal. A world model flips that by learning the actual dynamics of the environment: *if I do X in this situation, what happens next?*
 
 > Even when the reward is zero, every single step gives the agent rich feedback about how the world behaves.
 
