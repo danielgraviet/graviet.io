@@ -1,5 +1,5 @@
 ---
-title: Towards Human-Like Sample Efficiency in Online RL
+title: How Can We Get Human-Like Sample Efficiency in Online RL?
 publishedAt: 2026-12-03
 draft: true
 excerpt: >-
@@ -23,17 +23,17 @@ In this essay, I want to go through my argument step by step.
 
 ## What Does Human-Like Sample Efficiency Look Like?
 
-I want to start with a personal example. In the house I grew up in, we had a beautiful fireplace in our living room. The flames flickered between blues and deep oranges, and after running for a while, the artificial logs glowed hot behind the glass. During colder winters, everyone in the house would usually hang out around it.
+I want to start with a personal example. In the house I grew up in, we had a beautiful fireplace in our living room. The flames would flicker between blues and oranges, and after running for a while, the artificial logs glowed hot behind the glass. During colder winters, everyone in the house would usually hang out around it.
 
-One night, my Dad and I were sitting by the fireplace while I stared at the dancing flames. Somehow reading my mind, he told me not to touch the fire. He even repeated himself. To no avail, I fully extended every finger on both hands and pressed them firmly against the glass.
+One night, my Dad and I were sitting by the fireplace while I stared at the fire. Somehow reading my mind, he told me not to touch the fire. He even repeated himself. To no avail, I fully extended every finger on both hands and pressed them firmly against the glass.
 
-For a brief moment, nothing happened. About one second later, searing pain shot down every fingertip. Not a good experience and I ended up with blisters on each finger. &lt;joke about a mob boss or trying to go off grid by burning my fingerprints&gt;
+For a brief moment, nothing happened. About one second later, searing pain shot down every fingertip. Not a good experience and I ended up with blisters on each finger.
 
-From that single sampled experience, I knew never to do that again. And just as important, that knowledge transferred to beyond that living room. It was a simple rule that anything hot, glowing, or on fire = pain. This "heuristic" covered far more than just one specific glass panel.
+From that single sampled experience, I knew never to do that again. And just as important, that knowledge transferred to beyond that living room. It was a simple rule that anything hot, glowing, or on fire = pain. This "heuristic" covered more than just one specific glass panel.
 
 Little did I know that this would be a good learning experience, and way for me to better understand human-like sample efficiency. Two things happened on a "technical level" that the brain does ++automatically++. 
 
-- **One-shot credit assignment across a delay:** The pain did not arrive the instant my fingers hit the glass. Even with a clear delay between the action and the consequence, my brain connected the cause to the outcome after a single trial.
+- **One-shot credit assignment across a delay:** The pain did not arrive the instant my fingers hit the glass. Even with a clear delay between the action and the consequence, my brain connected the cause to the outcome after a single "trial".
 - **Causal generalization:** One painful interaction produced a transferable rule about heat. I did not need to touch a hot stove, a campfire, and a glowing coal separately to learn that fire burns skin.
 
 ## Why Basic Online RL Keeps Touching the Glass
@@ -42,7 +42,7 @@ Now I want to compare that to how RL works at its most basic level. I like using
 
 $$Q(s, a) \\leftarrow Q(s, a) + \\alpha \\Big( r + \\gamma \\max\_{a'} Q(s', a') - Q(s, a) \\Big)$$
 
-To converge on an accurate Q-function, the agent must cycle through state transitions over and over again so that reward information propagates through the table. It has to keep touching the glass to conclude that action is a bad idea. 
+To converge on an accurate Q-function, the agent must cycle through state transitions over and over again so that reward information propagates through the table. It has to keep touching the glass to understand that action is a bad idea. 
 
 One small technical detail you might think of is setting our alpha to 1. Then we can say that our living room is deterministic, and the agent should learn the burn in one single shot. However, this still falls short in a few ways. 
 
@@ -98,3 +98,61 @@ You only need to read three pieces here:
 Now imagine playing Tetris under this rule. Suppose it takes 50 button presses to place a piece and clear a line. Maybe 8 of those presses actually lined up the block, 38 were empty frames while it fell, and 4 were dumb mistakes where you panicked and tapped `left, right, left, right`. Because the line cleared, the update rewards the whole sequence. Those useless `left, right` taps hitchhike on the winning move, just like the kid in a group project who does zero work and still walks away with an A.
 
 Because every sequence bundles a few smart moves with dozens of noisy hitchhikers, the learning signal jitters wildly from game to game. In RL, that jitter is called **gradient variance**. The only way to separate the 8 good presses from the random noise is to lean on the Law of Large Numbers. You play thousands of games so the random mistakes eventually cancel each other out and the true good moves surface in the average.
+
+## 2. Representation Instability
+
+I want to keep this section brief. We have already gone over why primitive-step gradient updates make human-like sample efficiency so hard, and I do not want to just keep piling on reasons. Representation instability, however, is too important to skip.
+
+I like to compare it to regular machine learning—even something as simple as linear regression. There, you have static data points and you are trying to find the line of best fit. You keep tweaking parameters, checking your MSE, and dialing in a closer fit. Because the data never moves, you can eventually settle on a solid, generalizable line.
+
+Online RL is much different. Going back to Tetris, when you do well, you pass levels and the game gets harder. The data is not static; while the overall rules stay the same, the difficulty and variety of the boards constantly change. Our agent can try to adjust, but again, it is hard, and it has to make those adjustments at a tiny scale. On top of that, as the game goes on, the agent's earliest moves can go "stale" and get overwritten by newer techniques built for harder challenges. Because a neural network has a fixed size, learning starts to feel like a sliding window—adapting to what is in front of you can cause you to forget what you learned earlier.
+
+## 3. Plasticity Loss
+
+First, let's define it simply: plasticity loss is the gradual loss of a neural network's ability to learn from new information over time. It is different from forgetting, which is overwriting old knowledge. Here, the network's weights "harden" so it can no longer learn new things effectively, even when the feedback is clear.
+
+To visualize this, think about an early RL agent. It spends a ton of time being bad—making random moves, dying fast, and collecting low-quality data. It takes thousands of gradient updates just to start recognizing basic patterns and slowly improve. As it keeps reinforcing those early lessons, the network eventually becomes rigid and struggles to adapt when the environment shifts.
+
+I think of it like a simple Beta prior in Bayesian statistics. You start at $\\text{Beta}(1, 1)$ with a 50% mean, where every new observation easily shifts your estimate. After thousands of samples, though, your belief is so locked in that adding a new batch of data barely moves the needle. It has hardened. Under the hood, this happens in neural networks through mechanisms like \[dead neurons\] and \[runaway weights\]. A network that has been training for a long time can actually learn slower than a brand-new, randomly initialized one.
+
+## The Case for Temporally Abstract World Models
+
+Alright, I am about to go a little Yann LeCun on you.
+
+If primitive-step gradient updates, representation instability, and plasticity loss are the bottlenecks holding online RL back, then the answer is not just to keep bolting stabilizers onto model-free algorithms. We need to change *what* the agent is actually learning and *how* it makes decisions. Instead of relying on brute-force trial and error to slowly bend a single set of weights toward a reward, we need agents that continually learn **temporally abstract world models** and plan over **reusable skills**.
+
+### Learning How the World Works
+
+It starts with the world model. Standard model-free RL throws away almost all of the information in an experience. It only cares about the scalar reward signal. A world model flips that script by learning the actual dynamics of the environment: *if I do X in this situation, what happens next?*
+
+> Even when the reward is zero, every single step gives the agent rich feedback about how the world behaves.
+
+Going back to the fireplace, I did not just update a value function for one specific panel of glass. I updated an internal causal model of heat. Once you have a model like that, you can simulate outcomes in your head instead of burning real-world steps (or fingertips) to learn the same lesson over and over.
+
+### Temporal Abstraction and Reusable Skills
+
+Predicting the world one frame and one button-press at a time is still too slow. Humans do not plan in milliseconds. We think in chunks. In Tetris, you are not planning fifty individual button taps. You are choosing a single high-level skill like *"rotate the L-piece and drop it into the gap on the left."*  
+When a world model operates at the level of skills rather than primitive actions, three things happen immediately:
+
+- **Shorter credit assignment:** A 50-step sequence collapses into a single transition, making it obvious which decision caused the outcome.
+- **Lower gradient variance:** All those noisy "group project hitchhiker" moves vanish from the learning signal.
+- **Modularity:** Once you learn a skill, you can snap it together with other skills to solve brand-new problems instead of relearning from scratch.
+
+### Fast Planning at Inference Time
+
+Put a world model and a library of skills together, and you unlock the real superpower: **fast planning at inference time**. In standard deep RL, the only way to adapt to a new situation is to run gradient descent and hope your weights $\\theta$ shift in the right direction without breaking everything else.
+
+With a world model, the agent can mentally chain a few skills together, check the predicted outcomes, and pick the best path *before* taking a single step. That directly sidesteps both representation instability and plasticity loss. You are no longer hammering a single monolithic network with noisy policy gradients just to survive a harder level, so you are not constantly overwriting old moves or hardening your weights. Over time, the agent can **continually** expand its world model and add new skills to its library without losing the ability to adapt.
+
+### The Litmus Test: ARC-AGI-3
+
+This brings us right back to where we started: how do we actually test if we are closing the gap to human-like sample efficiency? Classic RL benchmarks let primitive-step agents hide behind millions of frames and dense rewards. Zero-instruction interactive benchmarks like **ARC-AGI-3** strip away those crutches.
+
+With novel mechanics, sparse feedback, and a human-scale action budget, you simply cannot brute-force your way to a solution with primitive-step gradient updates. To beat a benchmark like that, an agent has to do what humans do naturally:
+
+1. Probe the environment to gather information.
+2. Rapidly infer how the world works.
+3. Abstract out reusable skills.
+4. Plan over long horizons.
+
+Until our online RL agents can do that, they are going to keep touching the hot glass.
