@@ -131,7 +131,7 @@ Going back to the fireplace, I did not just update a value function for one spec
 
 ### Temporal Abstraction and Reusable Skills
 
-Predicting the world one frame and one button-press at a time is still too slow. Humans do not plan in milliseconds. We think in chunks. In Tetris, you are not planning fifty individual button taps. You are choosing a single high-level skill like *"rotate the L-piece and drop it into the gap on the left."*  
+Predicting the world one frame and one button-press at a time is too slow. Humans do not plan in milliseconds. We think in chunks. In Tetris, you are not planning fifty individual button taps. You are choosing a single high-level skill like *"rotate the L-piece and drop it into the gap on the left."*  
 When a world model operates at the level of skills rather than primitive actions, three things happen immediately:
 
 - **Shorter credit assignment:** A 50-step sequence collapses into a single transition, making it obvious which decision caused the outcome.
@@ -140,13 +140,13 @@ When a world model operates at the level of skills rather than primitive actions
 
 ### Fast Planning at Inference Time
 
-Put a world model and a library of skills together, and you unlock the real superpower: **fast planning at inference time**. In standard deep RL, the only way to adapt to a new situation is to run gradient descent and hope your weights $\\theta$ shift in the right direction without breaking everything else.
+Put a world model and a library of skills together, and you unlock a superpower: **fast planning at inference time**. In standard deep RL, the only way to adapt to a new situation is to run gradient descent and hope your weights $\\theta$ shift in the right direction without breaking everything else.
 
 With a world model, the agent can mentally chain a few skills together, check the predicted outcomes, and pick the best path *before* taking a single step. That directly sidesteps both representation instability and plasticity loss. You are no longer hammering a single monolithic network with noisy policy gradients just to survive a harder level, so you are not constantly overwriting old moves or hardening your weights. Over time, the agent can **continually** expand its world model and add new skills to its library without losing the ability to adapt.
 
 ### The Litmus Test: ARC-AGI-3
 
-This brings us right back to where we started: how do we actually test if we are closing the gap to human-like sample efficiency? Classic RL benchmarks let primitive-step agents hide behind millions of frames and dense rewards. Zero-instruction interactive benchmarks like **ARC-AGI-3** strip away those crutches.
+This brings us right back to where we started: how do we test if we are getting closer to human-like sample efficiency? Classic RL benchmarks let primitive-step agents hide behind millions of frames and dense rewards. Zero-instruction interactive benchmarks like **ARC-AGI-3** strip away those crutches.
 
 With novel mechanics, sparse feedback, and a human-scale action budget, you simply cannot brute-force your way to a solution with primitive-step gradient updates. To beat a benchmark like that, an agent has to do what humans do naturally:
 
