@@ -38,15 +38,15 @@ Little did I know that this would be a good learning experience, and way for me 
 
 ## Why Basic Online RL Keeps Touching the Glass
 
-Now I want to compare that to how RL works at its most basic level. I like using tabular Q-learning because it is a relatively simple concept after spending enough time studying it. The agent maintains a lookup table that stores a value $Q(s, a) for every state s and action a. This represents the expected cumulative future reward of taking action a in state s and acting optimally afterward. After each step in the environment, the agent sees a reward $r$ and a next state $s'$, then updates its table using the following rule:
+Now I want to compare that to how RL works at its most basic level. I like using tabular Q-learning because it is a relatively simple concept after spending enough time studying it. The agent maintains a lookup table that stores a value $Q(s, a)$ for every state $s$ and action $a$. This represents the expected cumulative future reward of taking action $a$ in state $s$ and acting optimally afterward. After each step in the environment, the agent sees a reward $r$ and a next state $s'$, then updates its table using the following rule:
 
-$$Q(s, a) \\leftarrow Q(s, a) + \\alpha \\Big( r + \\gamma \\max\_{a'} Q(s', a') - Q(s, a) \\Big)$$
+$$Q(s, a) \leftarrow Q(s, a) + \alpha \Big( r + \gamma \max_{a'} Q(s', a') - Q(s, a) \Big)$$
 
 To converge on an accurate Q-function, the agent must cycle through state transitions over and over again so that reward information propagates through the table. It has to keep touching the glass to understand that action is a bad idea. 
 
 One small technical detail you might think of is setting our alpha to 1. Then we can say that our living room is deterministic, and the agent should learn the burn in one single shot. However, this still falls short in a few ways. 
 
-1. **Delayed credit propagation:** Because the pain arrives after a delay, the initial decision to reach for the glass and the moment the burn registers are separated by intermediate timesteps ($s\_t \\rightarrow s\_{t+1} \\rightarrow \\dots \\rightarrow s\_{t+k}$). A standard one-step temporal difference update only pushes that negative reward backward by a single step per visit. Connecting the initial reach to the delayed burn requires repeated traversals through the same sequence, unless you add extra machinery like eligibility traces or multi-step backups.
+1. **Delayed credit propagation:** Because the pain arrives after a delay, the initial decision to reach for the glass and the moment the burn registers are separated by intermediate timesteps ($s_t \rightarrow s_{t+1} \rightarrow \dots \rightarrow s_{t+k}$). A standard one-step temporal difference update only pushes that negative reward backward by a single step per visit. Connecting the initial reach to the delayed burn requires repeated traversals through the same sequence, unless you add extra machinery like eligibility traces or multi-step backups.
 2. **No generalization:** Every state-action pair $(s, a)$ lives in an isolated cell of a lookup table. Learning that pressing your hands against this specific fireplace glass = bad does not translate to a stove top or open flame. Without *shared structure* across states, the agent has to get burned in every new situation from scratch.
 
 ## What is Online RL?
@@ -57,11 +57,11 @@ before I move on how modern deep RL tries to solve the limitations I posed above
 
 **Online RL** works as an interactive loop. The agent uses its current policy to choose actions, generate fresh experience, and update its knowledge on the fly. Because of that loop, the agent has to explore, assign credit to actions over time, and stay stable while its changing policy continuously shifts the data it sees. It is like sitting down to play Tetris yourself. You hold the controller, test different moves, see what clears lines and what ruins your board, and adjust your play in real time.
 
-**Offline RL** removes that loop and learns from a static dataset instead. The agent never interacts with the environment during training and only sees a fixed, pre-collected dataset $\\mathcal{D}$ of past trajectories. Because it cannot test new actions in real time, its main bottlenecks are distributional shift and avoiding bad extrapolations on actions that never appeared in the dataset. Using the same Tetris analogy, offline RL is like trying to learn the game purely by watching recorded replays of other people playing, without ever touching the controller. You can study their moves all day, but you cannot test a new strategy yourself, and guessing what happens on a board state no one in the recordings ever reached is risky.
+**Offline RL** removes that loop and learns from a static dataset instead. The agent never interacts with the environment during training and only sees a fixed, pre-collected dataset $\mathcal{D}$ of past trajectories. Because it cannot test new actions in real time, its main bottlenecks are distributional shift and avoiding bad extrapolations on actions that never appeared in the dataset. Using the same Tetris analogy, offline RL is like trying to learn the game purely by watching recorded replays of other people playing, without ever touching the controller. You can study their moves all day, but you cannot test a new strategy yourself, and guessing what happens on a board state no one in the recordings ever reached is risky.
 
 ## Why Deep Online RL Still Learns Slowly
 
-Now that we have narrowed our focus to online RL, we still have the tabular problem to solve. Like most things in AI, the obvious fix is to slap a deep neural network on it. Instead of storing a separate entry for every state-action pair, we replace the lookup table with a neural network $Q\_\\theta(s, a)$ controlled by a set of shared, tunable weights $\\theta$. In RL terms, we parameterize the value function. Now, when the agent learns that glowing glass hurts, a single gradient update adjusts those shared weights so the lesson can generalize to stoves, ovens, and campfires.
+Now that we have narrowed our focus to online RL, we still have the tabular problem to solve. Like most things in AI, the obvious fix is to slap a deep neural network on it. Instead of storing a separate entry for every state-action pair, we replace the lookup table with a neural network $Q_\theta(s, a)$ controlled by a set of shared, tunable weights $\theta$. In RL terms, we parameterize the value function. Now, when the agent learns that glowing glass hurts, a single gradient update adjusts those shared weights so the lesson can generalize to stoves, ovens, and campfires.
 
 In practice, modern deep online RL still burns through TONS of environment steps to master games that humans pick up in minutes. Swapping a lookup table for a neural network solves the memory explosion in massive or continuous state spaces, but as with everything in engineering, there are tradeoffs. It introduces three hard optimization dynamics:
 
@@ -87,13 +87,13 @@ This is shown in the math equation for PPO, below is just a section that is the 
 
 You can see the core mechanism in the score the optimizer tries to push up across a single sequence of steps:
 
-$$\\sum\_{t=0}^{H} \\log \\pi\_\\theta(a\_t \\mid s\_t) \\cdot \\hat{A}\_t$$
+$$\sum_{t=0}^{H} \log \pi_\theta(a_t \mid s_t) \cdot \hat{A}_t$$
 
 You only need to read three pieces here:
 
-- $\\log \\pi\_\\theta(a\_t \\mid s\_t)$ represents the probability of taking action $a\_t$ in state $s\_t$.
-- $\\hat{A}\_t$ is the advantage, which asks whether things turned out better or worse than expected. Positive advantage = optimizer pushes action probability up. Negative = pushes probability of action down.
-- $\\sum\_{t=0}^{H}$ adds this update across every single primitive step in the sequence.
+- $\log \pi_\theta(a_t \mid s_t)$ represents the probability of taking action $a_t$ in state $s_t$.
+- $\hat{A}_t$ is the advantage, which asks whether things turned out better or worse than expected. Positive advantage = optimizer pushes action probability up. Negative = pushes probability of action down.
+- $\sum_{t=0}^{H}$ adds this update across every single primitive step in the sequence.
 
 Now imagine playing Tetris under this rule. Suppose it takes 50 button presses to place a piece and clear a line. Maybe 8 of those presses actually lined up the block, 38 were empty frames while it fell, and 4 were dumb mistakes where you panicked and tapped `left, right, left, right`. Because the line cleared, the update rewards the whole sequence. Those useless `left, right` taps hitchhike on the winning move, just like the kid in a group project who does zero work and still walks away with an A.
 
@@ -113,7 +113,7 @@ First, let's define it simply: plasticity loss is the gradual loss of a neural n
 
 To visualize this, think about an early RL agent. It spends a ton of time being bad—making random moves, dying fast, and collecting low-quality data. It takes thousands of gradient updates just to start recognizing basic patterns and slowly improve. As it keeps reinforcing those early lessons, the network eventually becomes rigid and struggles to adapt when the environment shifts.
 
-I think of it like a simple Beta prior in Bayesian statistics. You start at $\\text{Beta}(1, 1)$ with a 50% mean, where every new observation easily shifts your estimate. After thousands of samples, though, your belief is so locked in that adding a new batch of data barely moves the needle. It has hardened. Under the hood, this happens in neural networks through mechanisms like \[dead neurons\] and \[runaway weights\]. A network that has been training for a long time can actually learn slower than a brand-new, randomly initialized one.
+I think of it like a simple Beta prior in Bayesian statistics. You start at $\text{Beta}(1, 1)$ with a 50% mean, where every new observation easily shifts your estimate. After thousands of samples, though, your belief is so locked in that adding a new batch of data barely moves the needle. It has hardened. Under the hood, this happens in neural networks through mechanisms like \[dead neurons\] and \[runaway weights\]. A network that has been training for a long time can actually learn slower than a brand-new, randomly initialized one.
 
 ## The Case for Temporally Abstract World Models
 
@@ -140,7 +140,7 @@ When a world model operates at the level of skills rather than primitive actions
 
 ### Fast Planning at Inference Time
 
-Put a world model and a library of skills together, and you unlock a superpower: **fast planning at inference time**. In standard deep RL, the only way to adapt to a new situation is to run gradient descent and hope your weights $\\theta$ shift in the right direction without breaking everything else.
+Put a world model and a library of skills together, and you unlock a superpower: **fast planning at inference time**. In standard deep RL, the only way to adapt to a new situation is to run gradient descent and hope your weights $\theta$ shift in the right direction without breaking everything else.
 
 With a world model, the agent can mentally chain a few skills together, check the predicted outcomes, and pick the best path *before* taking a single step. That directly sidesteps both representation instability and plasticity loss. You are no longer hammering a single monolithic network with noisy policy gradients just to survive a harder level, so you are not constantly overwriting old moves or hardening your weights. Over time, the agent can **continually** expand its world model and add new skills to its library without losing the ability to adapt.
 
