@@ -1,7 +1,7 @@
 ---
 title: How Can We Get Human-Like Sample Efficiency in Online RL?
 publishedAt: 2026-12-03
-draft: true
+draft: false
 excerpt: >-
   My analysis of why online RL needs millions of steps to learn and how
   ARC-AGI-3 can save the day.
