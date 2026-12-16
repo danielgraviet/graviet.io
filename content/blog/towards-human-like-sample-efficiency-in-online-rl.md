@@ -8,7 +8,7 @@ excerpt: >-
 ---
 > What do you think is the biggest bottleneck to achieving human-like sample efficiency in online RL?
 
-In short, my answer is that online RL relies on primitive-step gradient updates that degrade under plasticity loss and representation instability, rather than continually learning temporally abstract world models that enable fast planning over reusable skills. I think testing this gap can be done with zero-instruction interactive benchmarks. Specifically, ARC-AGI-3, where novel mechanics and sparse feedback force the learner to infer dynamics and plan over long horizons with human-scale action budget. 
+In short, my answer is that online RL relies on primitive-step gradient updates that degrade under plasticity loss and representation instability, rather than continually learning temporally abstract world models that enable fast planning over reusable skills. We can already see this gap play out on zero-instruction interactive benchmarks like ARC-AGI-3, where novel mechanics, sparse feedback, and a human-scale action budget make brute-force reinforcement learning impossible. The fact that frontier reasoning models have already saturated ARC-AGI-3 does not mean online RL is solved. To me, it  proves the point. Frontier models did not beat it with primitive-step gradient updates, they beat it by inferring dynamics and planning at inference time.
 
 In this essay, I want to go through my argument step by step. 
 
@@ -132,7 +132,7 @@ Going back to the fireplace, I did not just update a value function for one spec
 ### Temporal Abstraction and Reusable Skills
 
 Predicting the world one frame and one button-press at a time is too slow. Humans do not plan in milliseconds. We think in chunks. In Tetris, you are not planning fifty individual button taps. You are choosing a single high-level skill like *"rotate the L-piece and drop it into the gap on the left."*  
-When a world model operates at the level of skills rather than primitive actions, three things happen immediately:
+When a world model operates at the level of skills rather than primitive actions, three things happen:
 
 - **Shorter credit assignment:** A 50-step sequence collapses into a single transition, making it obvious which decision caused the outcome.
 - **Lower gradient variance:** All those noisy "group project hitchhiker" moves vanish from the learning signal.
@@ -144,15 +144,24 @@ Put a world model and a library of skills together, and you unlock a superpower:
 
 With a world model, the agent can mentally chain a few skills together, check the predicted outcomes, and pick the best path *before* taking a single step. That directly sidesteps both representation instability and plasticity loss. You are no longer hammering a single monolithic network with noisy policy gradients just to survive a harder level, so you are not constantly overwriting old moves or hardening your weights. Over time, the agent can **continually** expand its world model and add new skills to its library without losing the ability to adapt.
 
-### The Litmus Test: ARC-AGI-3
+## What ARC-AGI-3 Already Proved
 
-This brings us right back to where we started: how do we test if we are getting closer to human-like sample efficiency? Classic RL benchmarks let primitive-step agents hide behind millions of frames and dense rewards. Zero-instruction interactive benchmarks like **ARC-AGI-3** strip away those crutches.
+This brings us right back to where we started. Classic RL benchmarks let primitive-step agents hide behind millions of frames and dense rewards. Zero-instruction interactive benchmarks like **ARC-AGI-3** strip away those crutches with novel mechanics, sparse feedback, and a human-scale action budget.
 
-With novel mechanics, sparse feedback, and a human-scale action budget, you simply cannot brute-force your way to a solution with primitive-step gradient updates. To beat a benchmark like that, an agent has to do what humans do naturally:
+You might point out that frontier LLMs have already saturated ARC-AGI-3. To me, this does not mean we have solved human-like sample efficiency in online RL. Instead, it is proof that the mechanics we just talked about work.
+
+Look at how that benchmark was cracked.
+
+- **What failed:** Standard model-free online RL could not touch it. You simply cannot brute-force a novel, sparse-reward environment with primitive-step gradient updates.
+- **What worked:** Frontier reasoning models probed the environment, inferred the hidden rules on the fly, and planned ahead at inference time.
+
+Still, there is a massive gap left between an LLM solving a grid puzzle and true continual online RL. Those models rely on huge pretrained priors and ephemeral context windows. Once the episode ends, everything they learned about that world vanishes. They are not continually updating a persistent world model or building a library of reusable skills that carry over into open-ended, high-dimensional environments.
+
+To truly close the gap to human-like sample efficiency, an online RL agent needs to do all four things natively and continually:
 
 1. Probe the environment to gather information.
 2. Rapidly infer how the world works.
-3. Abstract out reusable skills.
-4. Plan over long horizons.
+3. Abstract out reusable skills that persist across tasks.
+4. Plan over long horizons without relying on a context window as a crutch.
 
 Until our online RL agents can do that, they are going to keep touching the hot glass.
