@@ -36,6 +36,8 @@ Little did I know that this would be a good learning experience, and way for me 
 - **One-shot credit assignment across a delay:** The pain did not arrive the instant my fingers hit the glass. Even with a clear delay between the action and the consequence, my brain connected the cause to the outcome after a single "trial".
 - **Causal generalization:** One painful interaction produced a transferable rule about heat. I did not need to touch a hot stove, a campfire, and a glowing coal separately to learn that fire burns skin.
 
+![One fireplace burn teaches a person to avoid other sources of heat, while a basic RL agent learns to avoid the fireplace through repeated trials.](/blog/sample-efficiency/d1-one-experience-v-repeated-trial-and-error.JPG)
+
 ## Why Basic Online RL Keeps Touching the Glass
 
 Now I want to compare that to how RL works at its most basic level. I like using tabular Q-learning because it is a relatively simple concept after spending enough time studying it. The agent maintains a lookup table that stores a value $Q(s, a)$ for every state $s$ and action $a$. This represents the expected cumulative future reward of taking action $a$ in state $s$ and acting optimally afterward. After each step in the environment, the agent sees a reward $r$ and a next state $s'$, then updates its table using the following rule:
@@ -49,6 +51,8 @@ One small technical detail you might think of is setting our alpha to 1. Then we
 1. **Delayed credit propagation:** Because the pain arrives after a delay, the initial decision to reach for the glass and the moment the burn registers are separated by intermediate timesteps ($s_t \rightarrow s_{t+1} \rightarrow \dots \rightarrow s_{t+k}$). A standard one-step temporal difference update only pushes that negative reward backward by a single step per visit. Connecting the initial reach to the delayed burn requires repeated traversals through the same sequence, unless you add extra machinery like eligibility traces or multi-step backups.
 2. **No generalization:** Every state-action pair $(s, a)$ lives in an isolated cell of a lookup table. Learning that pressing your hands against this specific fireplace glass = bad does not translate to a stove top or open flame. Without *shared structure* across states, the agent has to get burned in every new situation from scratch.
 
+![Reach, touch, wait, then feel pain. Across three passes, the penalty propagates backward from waiting to touching to reaching.](/blog/sample-efficiency/d2-delayed-credit-assignment.JPG)
+
 ## What is Online RL?
 
 before I move on how modern deep RL tries to solve the limitations I posed above, I want to explain online RL vs. offline RL, and continue only with online RL. 
@@ -58,6 +62,8 @@ before I move on how modern deep RL tries to solve the limitations I posed above
 **Online RL** works as an interactive loop. The agent uses its current policy to choose actions, generate fresh experience, and update its knowledge on the fly. Because of that loop, the agent has to explore, assign credit to actions over time, and stay stable while its changing policy continuously shifts the data it sees. It is like sitting down to play Tetris yourself. You hold the controller, test different moves, see what clears lines and what ruins your board, and adjust your play in real time.
 
 **Offline RL** removes that loop and learns from a static dataset instead. The agent never interacts with the environment during training and only sees a fixed, pre-collected dataset $\mathcal{D}$ of past trajectories. Because it cannot test new actions in real time, its main bottlenecks are distributional shift and avoiding bad extrapolations on actions that never appeared in the dataset. Using the same Tetris analogy, offline RL is like trying to learn the game purely by watching recorded replays of other people playing, without ever touching the controller. You can study their moves all day, but you cannot test a new strategy yourself, and guessing what happens on a board state no one in the recordings ever reached is risky.
+
+![Online RL learns by playing Tetris and getting new experience. Offline RL learns from a fixed set of recorded games.](/blog/sample-efficiency/d3-online-vs-offline-rl.JPG)
 
 ## Why Deep Online RL Still Learns Slowly
 
@@ -78,6 +84,8 @@ However, standard online RL does not operate at this level. It runs at a much mo
 **Stretched Credit Assignment**
 
 If placing that L-piece takes 15 button presses, and you only get +1 reward for clearing the line on step 15, then steps 1 - 14 effectively get "no immediate reward". the reward has to propagate starting at 15 and work its ways backward like a game of telephone. At each hop, the signal of that reward is shrunk by gamma and distorded by estimation error. We need the learning agent to reason at the high level skill/goal like "place the L-peice in column 9, orientation 2" to collapse that 15-step sequence into a single transition where credit assignment becomes immediate. 
+
+![Two ways to place a Tetris piece and clear a line: a sequence of button presses with delayed credit or a single skill-level decision.](/blog/sample-efficiency/d4-primitive-actions-vs-skills.JPG)
 
 **Gradient Variance**
 
@@ -107,6 +115,8 @@ I like to compare it to regular machine learning—even something as simple as l
 
 Online RL is much different. Going back to Tetris, when you do well, you pass levels and the game gets harder. The data is not static; while the overall rules stay the same, the difficulty and variety of the boards constantly change. Our agent can try to adjust, but again, it is hard, and it has to make those adjustments at a tiny scale. On top of that, as the game goes on, the agent's earliest moves can go "stale" and get overwritten by newer techniques built for harder challenges. Because a neural network has a fixed size, learning starts to feel like a sliding window—adapting to what is in front of you can cause you to forget what you learned earlier.
 
+![Early and later feature spaces show the same triangle, square, and star moving to different positions during training.](/blog/sample-efficiency/d5-representation-instability.JPG)
+
 ## 3. Plasticity Loss
 
 First, let's define it simply: plasticity loss is the gradual loss of a neural network's ability to learn from new information over time. It is different from forgetting, which is overwriting old knowledge. Here, the network's weights "harden" so it can no longer learn new things effectively, even when the feedback is clear.
@@ -114,6 +124,8 @@ First, let's define it simply: plasticity loss is the gradual loss of a neural n
 To visualize this, think about an early RL agent. It spends a ton of time being bad—making random moves, dying fast, and collecting low-quality data. It takes thousands of gradient updates just to start recognizing basic patterns and slowly improve. As it keeps reinforcing those early lessons, the network eventually becomes rigid and struggles to adapt when the environment shifts.
 
 I think of it like a simple Beta prior in Bayesian statistics. You start at $\text{Beta}(1, 1)$ with a 50% mean, where every new observation easily shifts your estimate. After thousands of samples, though, your belief is so locked in that adding a new batch of data barely moves the needle. It has hardened. Under the hood, this happens in neural networks through mechanisms like \[dead neurons\] and \[runaway weights\]. A network that has been training for a long time can actually learn slower than a brand-new, randomly initialized one.
+
+![As new-task samples accumulate, a fresh network improves quickly while a network with plasticity loss improves only slightly.](/blog/sample-efficiency/d6-plasticity-loss.JPG)
 
 ## The Case for Temporally Abstract World Models
 
@@ -143,6 +155,8 @@ When a world model operates at the level of skills rather than primitive actions
 Put a world model and a library of skills together, and you unlock a superpower: **fast planning at inference time**. In standard deep RL, the only way to adapt to a new situation is to run gradient descent and hope your weights $\theta$ shift in the right direction without breaking everything else.
 
 With a world model, the agent can mentally chain a few skills together, check the predicted outcomes, and pick the best path *before* taking a single step. That directly sidesteps both representation instability and plasticity loss. You are no longer hammering a single monolithic network with noisy policy gradients just to survive a harder level, so you are not constantly overwriting old moves or hardening your weights. Over time, the agent can **continually** expand its world model and add new skills to its library without losing the ability to adapt.
+
+![An agent imagines three paths in its world model, identifies the one that succeeds, and then acts to reach the goal.](/blog/sample-efficiency/d7-world-model.JPG)
 
 ## What ARC-AGI-3 Already Proved
 
