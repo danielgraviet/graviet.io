@@ -1,5 +1,8 @@
 ---
 title: How Can We Get Human-Like Sample Efficiency in Online RL?
+slug: how-can-we-get-human-like-sample-efficiency-in-online-rl
+aliases:
+  - /blog/towards-human-like-sample-efficiency-in-online-rl/
 publishedAt: 2026-12-03
 draft: false
 excerpt: >-
@@ -8,7 +11,7 @@ excerpt: >-
 ---
 > What do you think is the biggest bottleneck to achieving human-like sample efficiency in online RL?
 
-In short, my answer is that online RL relies on primitive-step gradient updates that degrade under plasticity loss and representation instability, rather than continually learning temporally abstract world models that enable fast planning over reusable skills. We can already see this gap play out on zero-instruction interactive benchmarks like ARC-AGI-3, where novel mechanics, sparse feedback, and a human-scale action budget make brute-force reinforcement learning impossible. The fact that frontier reasoning models have already saturated ARC-AGI-3 does not mean online RL is solved. To me, it  proves the point. Frontier models did not beat it with primitive-step gradient updates, they beat it by inferring dynamics and planning at inference time.
+In short, my answer is that online RL relies on primitive-step gradient updates that degrade under plasticity loss and representation instability, rather than continually learning temporally abstract world models that enable fast planning over reusable skills. We can already see this gap play out on zero-instruction interactive benchmarks like [ARC-AGI-3](https://arcprize.org/arc-agi/3), where novel mechanics, sparse feedback, and a human-scale action budget make brute-force reinforcement learning impossible. The fact that frontier reasoning models have already saturated ARC-AGI-3 does not mean online RL is solved. To me, it  proves the point. Frontier models did not beat it with primitive-step gradient updates, they beat it by inferring dynamics and planning at inference time.
 
 In this essay, I want to go through my argument step by step. 
 
@@ -123,7 +126,7 @@ First, let's define it simply: plasticity loss is the gradual loss of a neural n
 
 To visualize this, think about an early RL agent. It spends a ton of time being bad—making random moves, dying fast, and collecting low-quality data. It takes thousands of gradient updates just to start recognizing basic patterns and slowly improve. As it keeps reinforcing those early lessons, the network eventually becomes rigid and struggles to adapt when the environment shifts.
 
-I think of it like a simple Beta prior in Bayesian statistics. You start at $\text{Beta}(1, 1)$ with a 50% mean, where every new observation easily shifts your estimate. After thousands of samples, though, your belief is so locked in that adding a new batch of data barely moves the needle. It has hardened. Under the hood, this happens in neural networks through mechanisms like \[dead neurons\] and \[runaway weights\]. A network that has been training for a long time can actually learn slower than a brand-new, randomly initialized one.
+I think of it like a simple Beta prior in Bayesian statistics. You start at $\text{Beta}(1, 1)$ with a 50% mean, where every new observation easily shifts your estimate. After thousands of samples, though, your belief is so locked in that adding a new batch of data barely moves the needle. It has hardened. Under the hood, this happens in neural networks through mechanisms like [dead neurons](https://www.nature.com/articles/s41586-024-07711-7) and [runaway weights](https://www.nature.com/articles/s41586-024-07711-7). A network that has been training for a long time can actually learn slower than a brand-new, randomly initialized one.
 
 ![As new-task samples accumulate, a fresh network improves quickly while a network with plasticity loss improves only slightly.](/blog/sample-efficiency/d6-plasticity-loss.JPG)
 
