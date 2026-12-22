@@ -1,7 +1,9 @@
 package site_test
 
 import (
+	"encoding/json"
 	"errors"
+	"html"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -114,6 +116,137 @@ func TestPublicSite(t *testing.T) {
 			t.Error("RSS feed missing the canonical Hello World URL")
 		}
 	})
+
+	t.Run("social link sharing", func(t *testing.T) {
+		metaVal := func(page, attr, key string) string {
+			tagRe := regexp.MustCompile(`<meta\s[^>]*` + attr + `=(?:"` + regexp.QuoteMeta(key) + `"|'` + regexp.QuoteMeta(key) + `'|` + regexp.QuoteMeta(key) + `(?:\s|>))[^>]*>`)
+			tag := tagRe.FindString(page)
+			if tag == "" {
+				return ""
+			}
+			for _, re := range []*regexp.Regexp{
+				regexp.MustCompile(`content="([^"]*)"`),
+				regexp.MustCompile(`content='([^']*)'`),
+				regexp.MustCompile(`content=([^\s>]+)`),
+			} {
+				if m := re.FindStringSubmatch(tag); len(m) == 2 {
+					return html.UnescapeString(m[1])
+				}
+			}
+			return ""
+		}
+		checkImageExists := func(t *testing.T, imgURL string) {
+			t.Helper()
+			if !strings.HasPrefix(imgURL, "https://graviet.io/") {
+				t.Errorf("share image URL %q should be absolute on https://graviet.io/", imgURL)
+				return
+			}
+			rel := strings.TrimPrefix(imgURL, "https://graviet.io/")
+			if _, err := os.Stat(filepath.Join(output, rel)); err != nil {
+				t.Errorf("share image %s missing from output: %v", rel, err)
+			}
+			ext := strings.ToLower(filepath.Ext(rel))
+			if ext == ".avif" || ext == ".svg" {
+				t.Errorf("share image %s uses unsupported social card format %s", rel, ext)
+			}
+		}
+		ldRe := regexp.MustCompile(`<script[^>]+type=["']?application/ld\+json["']?[^>]*>([^<]+)</script>`)
+		checkJSONLD := func(t *testing.T, page, wantType string) {
+			t.Helper()
+			m := ldRe.FindStringSubmatch(page)
+			if len(m) < 2 {
+				t.Errorf("missing JSON-LD script block")
+				return
+			}
+			var doc map[string]any
+			if err := json.Unmarshal([]byte(m[1]), &doc); err != nil {
+				t.Errorf("invalid JSON-LD: %v\n%s", err, m[1])
+				return
+			}
+			if got, _ := doc["@type"].(string); got != wantType {
+				t.Errorf("JSON-LD @type = %q, want %q", got, wantType)
+			}
+		}
+
+		// Home page
+		home := readPage(t, output, "index.html")
+		if got := metaVal(home, "name", "twitter:card"); got != "summary_large_image" {
+			t.Errorf("home twitter:card = %q, want summary_large_image", got)
+		}
+		if got := metaVal(home, "property", "og:type"); got != "website" {
+			t.Errorf("home og:type = %q, want website", got)
+		}
+		checkImageExists(t, metaVal(home, "property", "og:image"))
+		checkImageExists(t, metaVal(home, "name", "twitter:image"))
+		checkJSONLD(t, home, "WebSite")
+
+		// Blog index
+		blog := readPage(t, output, "blog/index.html")
+		if got := metaVal(blog, "name", "twitter:card"); got != "summary_large_image" {
+			t.Errorf("blog twitter:card = %q, want summary_large_image", got)
+		}
+		checkImageExists(t, metaVal(blog, "property", "og:image"))
+
+		// Every published blog post must have a valid, non-AVIF/SVG share image and article tags
+		entries, err := os.ReadDir(filepath.Join(output, "blog"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, entry := range entries {
+			if !entry.IsDir() {
+				continue
+			}
+			slug := entry.Name()
+			if _, err := os.Stat(filepath.Join(output, "blog", slug, "index.html")); errors.Is(err, fs.ErrNotExist) {
+				// Skip static media subdirectories such as /blog/grpo/
+				continue
+			}
+			t.Run(slug, func(t *testing.T) {
+				page := readPage(t, output, "blog/"+slug+"/index.html")
+				if got := metaVal(page, "property", "og:type"); got != "article" {
+					t.Errorf("og:type = %q, want article", got)
+				}
+				if got := metaVal(page, "name", "twitter:card"); got != "summary_large_image" {
+					t.Errorf("twitter:card = %q, want summary_large_image", got)
+				}
+				if metaVal(page, "property", "og:title") == "" {
+					t.Error("missing og:title")
+				}
+				if metaVal(page, "property", "og:description") == "" {
+					t.Error("missing og:description")
+				}
+				if metaVal(page, "property", "article:published_time") == "" {
+					t.Error("missing article:published_time")
+				}
+				ogImg := metaVal(page, "property", "og:image")
+				twImg := metaVal(page, "name", "twitter:image")
+				checkImageExists(t, ogImg)
+				if ogImg != twImg {
+					t.Errorf("og:image (%q) != twitter:image (%q)", ogImg, twImg)
+				}
+				checkJSONLD(t, page, "BlogPosting")
+			})
+		}
+
+		// Posts whose first markdown image is SVG should skip it for a raster image
+		rlPage := readPage(t, output, "blog/rl-journey/index.html")
+		if got := metaVal(rlPage, "property", "og:image"); !strings.Contains(got, "/blog/rl-journey/reward-loop.png") {
+			t.Errorf("rl-journey og:image = %q, expected reward-loop.png", got)
+		}
+
+		// Icons exist
+		for _, icon := range []string{"favicon.svg", "favicon-32x32.png", "apple-touch-icon.png"} {
+			if _, err := os.Stat(filepath.Join(output, icon)); err != nil {
+				t.Errorf("missing icon %s: %v", icon, err)
+			}
+		}
+
+		// 404 is marked noindex
+		notFound := readPage(t, output, "404.html")
+		if got := metaVal(notFound, "name", "robots"); got != "noindex" {
+			t.Errorf("404 robots = %q, want noindex", got)
+		}
+	})
 }
 
 func TestPublishingDraft(t *testing.T) {
@@ -196,5 +329,12 @@ func TestPublishingDraft(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(output, mediaPath)); err != nil {
 		t.Errorf("uploaded image unavailable: %v", err)
+	}
+	published := readPage(t, output, postPath)
+	if !strings.Contains(published, "https://graviet.io/"+mediaPath) {
+		t.Errorf("published post missing absolute share image URL for /%s", mediaPath)
+	}
+	if !strings.Contains(published, "summary_large_image") {
+		t.Error("published post missing twitter:card summary_large_image")
 	}
 }

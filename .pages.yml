@@ -30,4 +30,5 @@ content:
       - { name: publishedAt, label: Publication date, type: date, required: true, options: { format: yyyy-MM-dd } }
       - { name: draft, label: Draft, type: boolean, default: false }
       - { name: excerpt, label: Short description, type: text }
+      - { name: image, label: Share image (optional, PNG/JPG/WebP), type: image }
       - { name: body, label: Post, type: rich-text, options: { format: markdown } }
