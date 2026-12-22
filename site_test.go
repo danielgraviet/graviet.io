@@ -235,7 +235,7 @@ func TestPublicSite(t *testing.T) {
 		}
 
 		// Icons exist
-		for _, icon := range []string{"favicon.svg", "favicon-32x32.png", "apple-touch-icon.png"} {
+		for _, icon := range []string{"favicon.ico", "favicon-16x16.png", "favicon-32x32.png", "favicon-192x192.png", "apple-touch-icon.png"} {
 			if _, err := os.Stat(filepath.Join(output, icon)); err != nil {
 				t.Errorf("missing icon %s: %v", icon, err)
 			}
