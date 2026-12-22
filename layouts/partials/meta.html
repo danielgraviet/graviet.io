@@ -1,0 +1,236 @@
+{{- $is404 := eq .Kind "404" -}}
+{{- $isArticle := and .IsPage (eq .Section "blog") -}}
+{{- $pageTitle := cond .IsHome site.Title (printf "%s · %s" .Title site.Title) -}}
+{{- $socialTitle := cond .IsHome site.Title .Title -}}
+
+{{- $rawDesc := or .Description .Params.excerpt .Params.summary site.Home.Description -}}
+{{- if and (not .Description) (not .Params.excerpt) (not .Params.summary) .IsPage -}}
+  {{- with .Summary }}{{ $rawDesc = . | plainify }}{{ end -}}
+{{- end -}}
+{{- $desc := strings.TrimSpace (replaceRE `\s+` " " ($rawDesc | plainify | htmlUnescape)) -}}
+{{- if gt (len $desc) 240 -}}
+  {{- $desc = printf "%s" (truncate 240 $desc) -}}
+{{- end -}}
+
+<title>{{ $pageTitle }}</title>
+{{- with $desc }}
+<meta name="description" content="{{ . }}">
+{{- end }}
+<meta name="theme-color" content="#faf9f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1a1c19" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="{{ "favicon.svg" | relURL }}" type="image/svg+xml">
+<link rel="icon" href="{{ "favicon-32x32.png" | relURL }}" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="{{ "apple-touch-icon.png" | relURL }}" sizes="180x180">
+
+{{- if $is404 }}
+<meta name="robots" content="noindex">
+{{- else }}
+<link rel="canonical" href="{{ .Permalink }}">
+
+{{- /* Resolve a social-preview-compatible image (PNG/JPEG/WebP/GIF; never AVIF/SVG). */ -}}
+{{- $shareExts := slice ".png" ".jpg" ".jpeg" ".webp" ".gif" -}}
+{{- $configExts := slice ".png" ".jpg" ".jpeg" ".gif" -}}
+{{- $mimeTypes := dict
+  ".png" "image/png"
+  ".jpg" "image/jpeg"
+  ".jpeg" "image/jpeg"
+  ".webp" "image/webp"
+  ".gif" "image/gif"
+-}}
+{{- $imgURL := "" -}}
+{{- $imgAlt := "" -}}
+{{- $imgWidth := 0 -}}
+{{- $imgHeight := 0 -}}
+{{- $imgType := "" -}}
+
+{{- /* 1. Explicit frontmatter image (image or images[0]). */ -}}
+{{- $explicit := "" -}}
+{{- with .Params.image -}}
+  {{- $explicit = printf "%v" . -}}
+{{- else -}}
+  {{- with .Params.images -}}
+    {{- if reflect.IsSlice . -}}
+      {{- if gt (len .) 0 }}{{ $explicit = printf "%v" (index . 0) }}{{ end -}}
+    {{- else -}}
+      {{- $explicit = printf "%v" . -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- if $explicit -}}
+  {{- $parsed := urls.Parse $explicit -}}
+  {{- $ext := path.Ext $parsed.Path | strings.ToLower -}}
+  {{- if or (in $shareExts $ext) (and $parsed.Scheme (eq $ext "")) -}}
+    {{- $imgURL = $explicit | absURL -}}
+    {{- $imgAlt = or .Params.imageAlt .Params.image_alt $socialTitle -}}
+    {{- $imgType = index $mimeTypes $ext | default "" -}}
+    {{- if and (not $parsed.Scheme) (strings.HasPrefix $parsed.Path "/") (in $configExts $ext) -}}
+      {{- $staticPath := printf "static%s" $parsed.Path -}}
+      {{- if fileExists $staticPath -}}
+        {{- with images.Config $staticPath -}}
+          {{- $imgWidth = .Width -}}
+          {{- $imgHeight = .Height -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+
+{{- /* 2. Dedicated generated card in assets/images/og/ (.png or .jpg). */ -}}
+{{- if not $imgURL -}}
+  {{- $cardCandidates := slice -}}
+  {{- if .IsHome -}}
+    {{- $cardCandidates = slice "images/og/home.png" "images/og/home.jpg" -}}
+  {{- else if and .IsSection (eq .Section "blog") -}}
+    {{- $cardCandidates = slice "images/og/blog.png" "images/og/blog.jpg" -}}
+  {{- else if $isArticle -}}
+    {{- $cardSlug := .Slug -}}
+    {{- if and (not $cardSlug) .File }}{{ $cardSlug = .File.ContentBaseName }}{{ end -}}
+    {{- if $cardSlug }}{{ $cardCandidates = slice (printf "images/og/%s.png" $cardSlug) (printf "images/og/%s.jpg" $cardSlug) }}{{ end -}}
+  {{- end -}}
+  {{- range $cardCandidates -}}
+    {{- if not $imgURL -}}
+      {{- with resources.Get . -}}
+        {{- $imgURL = .Permalink -}}
+        {{- $imgWidth = .Width -}}
+        {{- $imgHeight = .Height -}}
+        {{- $imgType = .MediaType.Type -}}
+        {{- $imgAlt = $socialTitle -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+
+{{- /* 3. First share-compatible image inside article content. */ -}}
+{{- if and (not $imgURL) $isArticle -}}
+  {{- range findRE `<img[^>]+>` .Content -}}
+    {{- if not $imgURL -}}
+      {{- $tag := . -}}
+      {{- $src := "" -}}
+      {{- range findRE `src="[^"]+"` $tag 1 -}}
+        {{- $src = htmlUnescape (strings.TrimSuffix `"` (strings.TrimPrefix `src="` .)) -}}
+      {{- end -}}
+      {{- if and $src (or (strings.HasPrefix $src "/") (strings.HasPrefix $src "http://") (strings.HasPrefix $src "https://")) -}}
+        {{- $parsed := urls.Parse $src -}}
+        {{- $ext := path.Ext $parsed.Path | strings.ToLower -}}
+        {{- if in $shareExts $ext -}}
+          {{- $w := 0 -}}
+          {{- $h := 0 -}}
+          {{- if and (not $parsed.Scheme) (strings.HasPrefix $parsed.Path "/") (in $configExts $ext) -}}
+            {{- $staticPath := printf "static%s" $parsed.Path -}}
+            {{- if fileExists $staticPath -}}
+              {{- with images.Config $staticPath -}}
+                {{- $w = .Width -}}
+                {{- $h = .Height -}}
+              {{- end -}}
+            {{- end -}}
+          {{- end -}}
+          {{- if or (eq $w 0) (ge $w 300) -}}
+            {{- $imgURL = $src | absURL -}}
+            {{- $imgWidth = $w -}}
+            {{- $imgHeight = $h -}}
+            {{- $imgType = index $mimeTypes $ext | default "" -}}
+            {{- $alt := "" -}}
+            {{- range findRE `alt="[^"]*"` $tag 1 -}}
+              {{- $alt = htmlUnescape (strings.TrimSuffix `"` (strings.TrimPrefix `alt="` .)) -}}
+            {{- end -}}
+            {{- $imgAlt = or $alt $socialTitle -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+
+{{- /* 4. Site-wide default card fallback. */ -}}
+{{- if not $imgURL -}}
+  {{- with resources.Get "images/og/default.png" -}}
+    {{- $imgURL = .Permalink -}}
+    {{- $imgWidth = .Width -}}
+    {{- $imgHeight = .Height -}}
+    {{- $imgType = .MediaType.Type -}}
+    {{- $imgAlt = site.Title -}}
+  {{- end -}}
+{{- end -}}
+
+<meta property="og:site_name" content="{{ site.Title }}">
+<meta property="og:locale" content="en_US">
+<meta property="og:type" content="{{ cond $isArticle "article" "website" }}">
+<meta property="og:title" content="{{ $socialTitle }}">
+{{- with $desc }}
+<meta property="og:description" content="{{ . }}">
+{{- end }}
+<meta property="og:url" content="{{ .Permalink }}">
+{{- with $imgURL }}
+<meta property="og:image" content="{{ . }}">
+<meta property="og:image:secure_url" content="{{ . }}">
+{{- with $imgType }}
+<meta property="og:image:type" content="{{ . }}">
+{{- end }}
+{{- if and (gt $imgWidth 0) (gt $imgHeight 0) }}
+<meta property="og:image:width" content="{{ $imgWidth }}">
+<meta property="og:image:height" content="{{ $imgHeight }}">
+{{- end }}
+{{- with $imgAlt }}
+<meta property="og:image:alt" content="{{ . }}">
+{{- end }}
+{{- end }}
+{{- if $isArticle }}
+{{- with .Date }}
+<meta property="article:published_time" content="{{ .Format "2006-01-02T15:04:05Z07:00" }}">
+{{- end }}
+{{- if gt .Lastmod .Date }}
+<meta property="article:modified_time" content="{{ .Lastmod.Format "2006-01-02T15:04:05Z07:00" }}">
+{{- end }}
+<meta property="article:author" content="{{ site.Title }}">
+<meta property="article:section" content="Blog">
+{{- range .Params.tags }}
+<meta property="article:tag" content="{{ . }}">
+{{- end }}
+{{- end }}
+
+<meta name="twitter:card" content="{{ cond (ne $imgURL "") "summary_large_image" "summary" }}">
+<meta name="twitter:title" content="{{ $socialTitle }}">
+{{- with $desc }}
+<meta name="twitter:description" content="{{ . }}">
+{{- end }}
+{{- with $imgURL }}
+<meta name="twitter:image" content="{{ . }}">
+{{- end }}
+{{- with $imgAlt }}
+<meta name="twitter:image:alt" content="{{ . }}">
+{{- end }}
+{{- with site.Params.twitter }}
+<meta name="twitter:site" content="{{ . }}">
+<meta name="twitter:creator" content="{{ . }}">
+{{- end }}
+
+{{- if .IsHome }}
+  {{- $author := dict "@type" "Person" "name" site.Title "url" site.Home.Permalink -}}
+  {{- $ld := dict
+    "@context" "https://schema.org"
+    "@type" "WebSite"
+    "name" site.Title
+    "url" site.Home.Permalink
+    "description" $desc
+    "author" $author
+  -}}
+<script type="application/ld+json">{{ $ld | jsonify | safeJS }}</script>
+{{- else if $isArticle }}
+  {{- $person := dict "@type" "Person" "name" site.Title "url" site.Home.Permalink -}}
+  {{- $ld := dict
+    "@context" "https://schema.org"
+    "@type" "BlogPosting"
+    "headline" .Title
+    "description" $desc
+    "url" .Permalink
+    "mainEntityOfPage" (dict "@type" "WebPage" "@id" .Permalink)
+    "author" $person
+    "publisher" $person
+  -}}
+  {{- with .Date }}{{ $ld = merge $ld (dict "datePublished" (.Format "2006-01-02T15:04:05Z07:00")) }}{{ end -}}
+  {{- if gt .Lastmod .Date }}{{ $ld = merge $ld (dict "dateModified" (.Lastmod.Format "2006-01-02T15:04:05Z07:00")) }}{{ end -}}
+  {{- with $imgURL }}{{ $ld = merge $ld (dict "image" .) }}{{ end -}}
+  {{- with .Params.tags }}{{ $ld = merge $ld (dict "keywords" (delimit . ", ")) }}{{ end -}}
+<script type="application/ld+json">{{ $ld | jsonify | safeJS }}</script>
+{{- end }}
+{{- end -}}
