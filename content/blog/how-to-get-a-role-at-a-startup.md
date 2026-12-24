@@ -67,13 +67,26 @@ And you don't have to force it. I argue there has never been a better time to bu
 
 **If you stop reading here:** pick the problems you'd think about for free. Initiative follows interest far more reliably than interest follows initiative.
 
-## 2. Breadth-first search your life
+## 2. Breadth-First Search Your Life
 
-- **Metaphor setup:** BFS versus DFS. Most students go depth-first down one path, but early on you want breadth: try things just because they're new.
-- **Story:** working at a law firm doing SEO. Nobody would draw a line from there to a technical role at Daytona.
-- **Payoff:** what carried over from SEO? You need to fill this in. Maybe it was thinking about distribution, or how users find products. This is where the reader goes "huh."
-- **Tension to resolve:** this section seems to argue against section 1. Resolve it on purpose: **passion is what the search produces, not what you start with.** You find it by exploring.
-- **Leave with:** explore wide early, then go deep once something lights up.
+Depth-first search walks one hallway to the end. Breadth-first search peeks into every door on the floor first. Most students run their careers depth-first, but early on, breadth wins. Open some doors just because they're new.
+
+I didn't get the campus web dev job I wanted. Around then, a friend's parent mentioned law, and CS plus IP law sounded interesting, so I interviewed at a local firm. When they found out I could code, they offered me a different job: webmaster and SEO, at double the pay. It was a total detour from the traditional engineering path.
+
+It was also where I picked up the two skills I lean on most at Daytona:
+
+- **Working with people.** I met with different lawyers, figured out what each of them actually needed, and delivered it.
+- **Learning fast.** I knew nothing about PHP or backlinking. The only way through was to go all in.
+
+That second skill matters most. I had zero interest in SEO going in. But I wanted to do it well, and once I saw new clients finding us because of my work, I started to really care about it. **Passion is usually what the search produces, not what you start with.**
+
+Universities already try to build in breadth with general requirements, but students (me included) game them with easy classes. And if exploring becomes a requirement, it turns into another box to check. Schools should encourage it loudly and point the way. Programs like BYU Connect deserve far more attention than they get.
+
+**If you stop reading here:** explore wide early, and go deep once something lights up. If nothing lights up yet, go all in anyway. That's often how it happens.
+
+---
+
+It's about 60% shorter. If you need to cut more, the university paragraph can go entirely or move to the end of the essay.
 
 ## 3. Aim small (under 50 employees)
 
